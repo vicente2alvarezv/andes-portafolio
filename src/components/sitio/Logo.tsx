@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { ESTILOS } from "@/config/estilos";
+import { SITE } from "@/config/site";
 import { cn } from "@/lib/utils";
 
 /**
- * Marca: una cordillera que baja y se aplana, igual que el riesgo al sumar empresas (la curva de la
- * portada). Mientras se elige el nombre, cada dirección muestra el suyo.
+ * Marca: el perfil de una cumbre que baja y se aplana, igual que el riesgo al sumar empresas (la
+ * curva de la portada).
  */
 export function Marca({ className }: { className?: string }) {
   return (
@@ -26,19 +26,7 @@ export function Logo() {
   return (
     <Link href="/" className="flex min-h-11 items-center gap-2.5" aria-label="Ir al inicio">
       <Marca />
-      {ESTILOS.map((e, i) => (
-        <span
-          key={e.id}
-          data-nombre={e.id}
-          className={cn(
-            "titulo text-lg whitespace-nowrap text-text",
-            // Sin estilo elegido se ve el primero; con estilo, solo el suyo (ver globals.css).
-            i > 0 && "hidden",
-          )}
-        >
-          {e.nombre}
-        </span>
-      ))}
+      <span className="titulo text-lg whitespace-nowrap text-text">{SITE.nombre}</span>
     </Link>
   );
 }

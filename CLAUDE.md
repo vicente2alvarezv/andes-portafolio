@@ -1,4 +1,4 @@
-﻿# Andes Portafolio (nombre de trabajo)
+﻿# Cumbre
 
 Sitio hermano de Andes Screener para repartir un portafolio con menos riesgo propio. Lee `PLAN.md`
 y `DECISIONS.md` antes de cambiar algo.

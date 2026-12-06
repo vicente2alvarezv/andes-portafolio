@@ -1,9 +1,6 @@
-/**
- * Identidad del producto. El nombre definitivo se elige entre las direcciones de `estilos.ts`;
- * cambiarlo es cambiar este archivo.
- */
+/** Identidad del producto (P4). Cambiar el nombre es cambiar este archivo. */
 export const SITE = {
-  nombre: "Andes Portafolio",
+  nombre: "Cumbre",
   descripcion:
     "Elige tus acciones de Chile y Estados Unidos y te ayudamos a repartir la plata para que una caída no se lleve todo. Con datos reales, gratis y sin cuenta.",
   locale: "es-CL",

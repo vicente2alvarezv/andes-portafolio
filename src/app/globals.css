@@ -3,88 +3,13 @@
 @import "shadcn/tailwind.css";
 
 /* ------------------------------------------------------------------ */
-/* Tokens semánticos por dirección visual (`<html data-estilo>`).       */
-/* Texto con contraste WCAG AA (≥ 4,5:1) sobre --bg, --surface y        */
-/* --surface-2 en las cuatro. Verde y rojo siguen siendo solo subidas    */
-/* y bajadas; el acento es el color de lo que se puede tocar.            */
+/* Tokens semánticos. Texto con contraste WCAG AA (≥ 4,5:1) sobre --bg, */
+/* --surface y --surface-2. Verde y rojo son solo subidas y bajadas;     */
+/* el acento ámbar es el color de lo que se puede tocar.                 */
 /* ------------------------------------------------------------------ */
 
-/* Andes Portafolio: azul noche de Andes Screener, acento verde. */
+/* Cumbre: tinta profunda y luz de amanecer (P4). */
 :root {
-  color-scheme: dark;
-
-  --bg: oklch(0.17 0.012 255);
-  --surface: oklch(0.198 0.013 255);
-  --surface-2: oklch(0.232 0.014 255);
-  --surface-3: oklch(0.27 0.015 255);
-  --border: oklch(1 0 0 / 0.075);
-  --border-strong: oklch(1 0 0 / 0.13);
-
-  --text: oklch(0.95 0.006 255);
-  --text-muted: oklch(0.74 0.014 255);
-  --text-subtle: oklch(0.64 0.014 255);
-
-  --positive: oklch(0.74 0.15 155);
-  --negative: oklch(0.7 0.17 22);
-  --neutral: oklch(0.62 0.012 255);
-  --positive-soft: oklch(0.74 0.15 155 / 0.14);
-  --negative-soft: oklch(0.7 0.17 22 / 0.14);
-
-  --accent: oklch(0.76 0.15 155);
-  --accent-foreground: oklch(0.17 0.03 160);
-  --accent-soft: oklch(0.76 0.15 155 / 0.14);
-
-  /* Línea de referencia en los gráficos (el piso del mercado, el índice). */
-  --serie-2: oklch(0.72 0.13 245);
-  --brillo-1: oklch(0.55 0.14 245 / 0.32);
-  --brillo-2: oklch(0.6 0.15 155 / 0.16);
-
-  --fuente-texto: var(--font-inter);
-  --fuente-titulo: var(--font-inter);
-  --titulo-peso: 650;
-  --titulo-espaciado: -0.03em;
-
-  --radius: 0.625rem;
-}
-
-/* Cordada: papel cálido, tinta verde bosque, títulos con serifa. */
-[data-estilo="cordada"] {
-  color-scheme: light;
-
-  --bg: oklch(0.972 0.014 85);
-  --surface: oklch(0.99 0.008 85);
-  --surface-2: oklch(0.95 0.016 85);
-  --surface-3: oklch(0.915 0.02 85);
-  --border: oklch(0.3 0.03 150 / 0.12);
-  --border-strong: oklch(0.3 0.03 150 / 0.2);
-
-  --text: oklch(0.25 0.035 155);
-  --text-muted: oklch(0.44 0.03 155);
-  --text-subtle: oklch(0.5 0.025 155);
-
-  --positive: oklch(0.5 0.13 155);
-  --negative: oklch(0.52 0.18 25);
-  --neutral: oklch(0.52 0.02 155);
-  --positive-soft: oklch(0.5 0.13 155 / 0.1);
-  --negative-soft: oklch(0.52 0.18 25 / 0.1);
-
-  --accent: oklch(0.4 0.08 158);
-  --accent-foreground: oklch(0.98 0.012 85);
-  --accent-soft: oklch(0.4 0.08 158 / 0.1);
-
-  --serie-2: oklch(0.62 0.12 60);
-  --brillo-1: oklch(0.85 0.06 85 / 0.7);
-  --brillo-2: oklch(0.8 0.06 150 / 0.35);
-
-  --fuente-titulo: var(--font-fraunces);
-  --titulo-peso: 500;
-  --titulo-espaciado: -0.02em;
-
-  --radius: 0.75rem;
-}
-
-/* Cumbre: tinta profunda y luz de amanecer. */
-[data-estilo="cumbre"] {
   color-scheme: dark;
 
   --bg: oklch(0.145 0.02 275);
@@ -118,43 +43,6 @@
   --titulo-espaciado: -0.035em;
 
   --radius: 0.875rem;
-}
-
-/* Balance: blanco y azul cobalto. */
-[data-estilo="balance"] {
-  color-scheme: light;
-
-  --bg: oklch(0.99 0.002 260);
-  --surface: oklch(1 0 0);
-  --surface-2: oklch(0.97 0.006 260);
-  --surface-3: oklch(0.94 0.009 260);
-  --border: oklch(0.25 0.03 262 / 0.1);
-  --border-strong: oklch(0.25 0.03 262 / 0.17);
-
-  --text: oklch(0.21 0.03 262);
-  --text-muted: oklch(0.46 0.025 262);
-  --text-subtle: oklch(0.53 0.022 262);
-
-  --positive: oklch(0.5 0.13 155);
-  --negative: oklch(0.52 0.18 25);
-  --neutral: oklch(0.54 0.015 262);
-  --positive-soft: oklch(0.5 0.13 155 / 0.1);
-  --negative-soft: oklch(0.52 0.18 25 / 0.1);
-
-  --accent: oklch(0.48 0.2 263);
-  --accent-foreground: oklch(0.99 0 0);
-  --accent-soft: oklch(0.48 0.2 263 / 0.09);
-
-  --serie-2: oklch(0.7 0.13 200);
-  --brillo-1: oklch(0.88 0.06 263 / 0.6);
-  --brillo-2: oklch(0.92 0.05 200 / 0.5);
-
-  --fuente-texto: var(--font-manrope);
-  --fuente-titulo: var(--font-manrope);
-  --titulo-peso: 750;
-  --titulo-espaciado: -0.035em;
-
-  --radius: 0.625rem;
 }
 
 :root {
@@ -287,7 +175,7 @@
   }
 }
 
-/* Títulos de cada dirección visual: familia, peso y espaciado vienen del estilo. */
+/* Títulos: familia, peso y espaciado vienen de los tokens. */
 @utility titulo {
   font-family: var(--font-titulo);
   font-weight: var(--titulo-peso);
@@ -310,15 +198,4 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
-
-/* Nombre en el logo mientras se elige la dirección visual (ver Logo.tsx). */
-html[data-estilo] [data-nombre] {
-  display: none;
-}
-html[data-estilo="andes"] [data-nombre="andes"],
-html[data-estilo="cordada"] [data-nombre="cordada"],
-html[data-estilo="cumbre"] [data-nombre="cumbre"],
-html[data-estilo="balance"] [data-nombre="balance"] {
-  display: inline;
 }

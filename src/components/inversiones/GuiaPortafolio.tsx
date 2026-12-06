@@ -461,7 +461,11 @@ export function GuiaPortafolio({
   const dialogo = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = dialogo.current;
-    if (abierta && !d?.open) d?.showModal();
+    if (abierta && !d?.open) {
+      d?.showModal();
+      // El foco parte en el texto del paso y no en la X: así no aparece un anillo sobre cerrar.
+      d?.querySelector<HTMLElement>("[aria-labelledby='guia-titulo'][tabindex]")?.focus();
+    }
     if (!abierta && d?.open) d.close();
   }, [abierta]);
 

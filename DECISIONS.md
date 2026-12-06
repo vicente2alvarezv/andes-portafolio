@@ -25,3 +25,10 @@ de riesgo, CAPM solo hacia atrás y prueba con el último año que el optimizado
 
 - Usa las tres más grandes de cada bolsa por capitalización, con historia suficiente. Así el ejemplo no
   es una selección nuestra ni una sugerencia de compra.
+
+### P4 · Identidad: Cumbre (2026-12-06)
+
+- Se mostraron cuatro direcciones sobre la portada real (Andes Portafolio, Cordada, Cumbre y Balance)
+  y se eligió Cumbre: tinta azul profunda, acento ámbar de amanecer y Plus Jakarta Sans en todo.
+- El ámbar es solo para lo que se toca; verde y rojo siguen siendo subidas y bajadas.
+- Pendiente antes de difundir: revisar marcas parecidas en INAPI y el dominio en NIC Chile.

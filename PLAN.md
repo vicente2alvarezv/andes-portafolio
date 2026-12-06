@@ -1,8 +1,7 @@
 # Plan: sitio de optimización de portafolios
 
-Sitio hermano de Andes Screener. El screener muestra qué se movió en la bolsa; este sitio ayuda a repartir
-la plata entre las acciones que la persona elige. Nombre de trabajo: se elige entre las propuestas de
-diseño (ver `src/config/estilos.ts`).
+**Cumbre**, sitio hermano de Andes Screener. El screener muestra qué se movió en la bolsa; este sitio
+ayuda a repartir la plata entre las acciones que la persona elige.
 
 ## Qué problema resuelve y para quién
 
@@ -40,14 +39,14 @@ cada bolsa: partes iguales frente a lo que propone el optimizador.
 ## Milestones
 
 - **M1 (este paso):** portada con explicación y ejemplo real, herramienta completa (guía, portafolios,
-  optimizador, CAPM), metodología. Cuatro direcciones visuales para elegir.
-- **M2:** aplicar el diseño elegido, publicar en Vercel y cambiar "Mis inversiones" de Andes Screener
+  optimizador, CAPM), metodología. Identidad elegida entre cuatro direcciones: Cumbre (P4).
+- **M2:** publicar en Vercel y cambiar "Mis inversiones" de Andes Screener
   para que lleve a este sitio.
 - **M3:** traspaso de portafolios desde Andes Screener, imagen para compartir, instalable en el celular.
 
 ## Pendientes explícitos
 
-- Elegir nombre y dirección visual.
+- Revisar marcas parecidas a "Cumbre" (INAPI) y el dominio (NIC Chile).
 - Crear el repositorio y el proyecto en Vercel (con confirmación).
 - En Andes Screener: el menú "Inversiones" pasa a ser un enlace a este sitio.
 - Traspasar portafolios guardados en Andes Screener.

@@ -1,25 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Inter, JetBrains_Mono, Manrope, Plus_Jakarta_Sans } from "next/font/google";
+import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { Footer } from "@/components/sitio/Footer";
 import { Header } from "@/components/sitio/Header";
-import { SCRIPT_ESTILO } from "@/config/estilos";
 import { SITE } from "@/config/site";
 import "./globals.css";
 
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
 const mono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
   subsets: ["latin"],
   display: "swap",
 });
-// Tipografías de las direcciones en evaluación: al elegir una, se quitan las otras.
-const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], display: "swap" });
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
   subsets: ["latin"],
   display: "swap",
 });
-const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
   title: {
@@ -30,18 +25,15 @@ export const metadata: Metadata = {
   applicationName: SITE.nombre,
 };
 
-export const viewport: Viewport = { themeColor: "#0e1217" };
+export const viewport: Viewport = { themeColor: "#0b0b17" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es-CL"
       suppressHydrationWarning
-      className={[inter, mono, fraunces, jakarta, manrope].map((f) => f.variable).join(" ")}
+      className={[jakarta, mono].map((f) => f.variable).join(" ")}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: SCRIPT_ESTILO }} />
-      </head>
       <body className="flex min-h-dvh flex-col">
         <a
           href="#contenido"

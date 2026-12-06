@@ -97,3 +97,16 @@ test("la lista de la persona no viaja al servidor", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /CAPM/ })).toBeVisible({ timeout: 30_000 });
   expect(pedidos.filter((p) => /FALABELLA|987654/.test(p))).toEqual([]);
 });
+
+test("una acción enviada desde Andes Screener queda agregada una sola vez", async ({ page }) => {
+  await page.goto("/portafolio?agregar=chile:FALABELLA");
+  await expect(page).toHaveURL(/\/portafolio$/);
+  await expect(page.getByLabel("Cuánto tienes en Falabella, en pesos")).toBeVisible();
+  await page.goto("/portafolio?agregar=chile:FALABELLA");
+  await expect(page).toHaveURL(/\/portafolio$/);
+  await expect(page.getByLabel("Cuánto tienes en Falabella, en pesos")).toHaveCount(1);
+  // Una clave que no existe no agrega nada.
+  await page.goto("/portafolio?agregar=chile:NOEXISTE");
+  await expect(page).toHaveURL(/\/portafolio$/);
+  await expect(page.getByRole("button", { name: /^Quitar/ })).toHaveCount(1);
+});

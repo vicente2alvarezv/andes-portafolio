@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useEffect } from "react";
 import { EnlaceAccion } from "@/components/mercado/EnlaceAccion";
 import { claseVariacion, Variacion } from "@/components/mercado/Variacion";
 import { INVERSIONES, MERCADOS, RUTA_GUIA } from "@/config/mercados";
@@ -158,7 +159,17 @@ export function MisInversiones({
 }) {
   const portafolios = usePortafolios();
   const retornos = useRetornos();
-  const guiaAbierta = useSearchParams().has("guia");
+  const parametros = useSearchParams();
+  const guiaAbierta = parametros.has("guia");
+  // Andes Screener manda aquí con `?agregar=chile:SQM-B` desde la ficha de una acción.
+  const agregar = parametros.get("agregar");
+  useEffect(() => {
+    if (!agregar || portafolios === null) return;
+    const yaEsta = portafolioActivo(portafolios).inversiones.some((i) => i.clave === agregar);
+    const accion = acciones.find((a) => a.clave === agregar);
+    if (accion && !yaEsta) cambiarInversion(accion.clave);
+    window.history.replaceState(null, "", INVERSIONES.ruta);
+  }, [agregar, acciones, portafolios]);
   if (portafolios === null) {
     return (
       <div

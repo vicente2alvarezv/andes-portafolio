@@ -1,0 +1,80 @@
+export const MERCADO_IDS = ["chile", "internacional"] as const;
+export type MercadoId = (typeof MERCADO_IDS)[number];
+
+export interface Mercado {
+  id: MercadoId;
+  /** Nombre corto para el selector del header. */
+  nombre: string;
+  /** Título de la página del mercado. */
+  titulo: string;
+  ruta: `/${MercadoId}`;
+  moneda: "CLP" | "USD";
+  zonaHoraria: string;
+  bolsas: string;
+  indicePrincipal: string;
+  /** Tecla que lleva a este mercado (sin modificadores). */
+  atajo: string;
+}
+
+export const MERCADOS: Record<MercadoId, Mercado> = {
+  chile: {
+    id: "chile",
+    nombre: "Chile",
+    titulo: "Mercado chileno",
+    ruta: "/chile",
+    moneda: "CLP",
+    zonaHoraria: "America/Santiago",
+    bolsas: "Bolsa de Santiago",
+    indicePrincipal: "MSCI IPSA",
+    atajo: "c",
+  },
+  internacional: {
+    id: "internacional",
+    nombre: "Estados Unidos",
+    titulo: "Mercado de Estados Unidos",
+    ruta: "/internacional",
+    moneda: "USD",
+    zonaHoraria: "America/New_York",
+    bolsas: "NYSE y Nasdaq",
+    indicePrincipal: "S&P 500",
+    atajo: "i",
+  },
+};
+
+/** Sección de futuros: va en el mismo menú, pero no es un mercado con su universo de acciones. */
+export const FUTUROS = {
+  id: "futuros",
+  nombre: "Futuros",
+  titulo: "Futuros de Estados Unidos",
+  ruta: "/futuros",
+  atajo: "f",
+} as const;
+
+export type SeccionId = MercadoId | typeof FUTUROS.id;
+
+export const MERCADO_POR_DEFECTO: MercadoId = "chile";
+
+export function esMercadoId(valor: unknown): valor is MercadoId {
+  return typeof valor === "string" && (MERCADO_IDS as readonly string[]).includes(valor);
+}
+
+/** Lista propia de cada persona, en el mismo menú. */
+export const INVERSIONES = {
+  id: "inversiones",
+  nombre: "Tu portafolio",
+  titulo: "Tu portafolio",
+  ruta: "/portafolio",
+  atajo: "m",
+} as const;
+
+/** Abre la guía para repartir un portafolio. */
+export const RUTA_GUIA = `${INVERSIONES.ruta}?guia=1`;
+
+/** Opciones del menú principal. */
+export type OpcionMenuId = SeccionId | typeof INVERSIONES.id;
+
+/** Devuelve el mercado al que pertenece una ruta (`/chile/SQM-B` → `chile`). */
+export function mercadoDesdeRuta(pathname: string | null): MercadoId | null {
+  const primerSegmento = pathname?.split("/")[1];
+  return esMercadoId(primerSegmento) ? primerSegmento : null;
+}

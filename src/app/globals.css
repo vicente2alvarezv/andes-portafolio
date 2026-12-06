@@ -1,0 +1,324 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* ------------------------------------------------------------------ */
+/* Tokens semánticos por dirección visual (`<html data-estilo>`).       */
+/* Texto con contraste WCAG AA (≥ 4,5:1) sobre --bg, --surface y        */
+/* --surface-2 en las cuatro. Verde y rojo siguen siendo solo subidas    */
+/* y bajadas; el acento es el color de lo que se puede tocar.            */
+/* ------------------------------------------------------------------ */
+
+/* Andes Portafolio: azul noche de Andes Screener, acento verde. */
+:root {
+  color-scheme: dark;
+
+  --bg: oklch(0.17 0.012 255);
+  --surface: oklch(0.198 0.013 255);
+  --surface-2: oklch(0.232 0.014 255);
+  --surface-3: oklch(0.27 0.015 255);
+  --border: oklch(1 0 0 / 0.075);
+  --border-strong: oklch(1 0 0 / 0.13);
+
+  --text: oklch(0.95 0.006 255);
+  --text-muted: oklch(0.74 0.014 255);
+  --text-subtle: oklch(0.64 0.014 255);
+
+  --positive: oklch(0.74 0.15 155);
+  --negative: oklch(0.7 0.17 22);
+  --neutral: oklch(0.62 0.012 255);
+  --positive-soft: oklch(0.74 0.15 155 / 0.14);
+  --negative-soft: oklch(0.7 0.17 22 / 0.14);
+
+  --accent: oklch(0.76 0.15 155);
+  --accent-foreground: oklch(0.17 0.03 160);
+  --accent-soft: oklch(0.76 0.15 155 / 0.14);
+
+  /* Línea de referencia en los gráficos (el piso del mercado, el índice). */
+  --serie-2: oklch(0.72 0.13 245);
+  --brillo-1: oklch(0.55 0.14 245 / 0.32);
+  --brillo-2: oklch(0.6 0.15 155 / 0.16);
+
+  --fuente-texto: var(--font-inter);
+  --fuente-titulo: var(--font-inter);
+  --titulo-peso: 650;
+  --titulo-espaciado: -0.03em;
+
+  --radius: 0.625rem;
+}
+
+/* Cordada: papel cálido, tinta verde bosque, títulos con serifa. */
+[data-estilo="cordada"] {
+  color-scheme: light;
+
+  --bg: oklch(0.972 0.014 85);
+  --surface: oklch(0.99 0.008 85);
+  --surface-2: oklch(0.95 0.016 85);
+  --surface-3: oklch(0.915 0.02 85);
+  --border: oklch(0.3 0.03 150 / 0.12);
+  --border-strong: oklch(0.3 0.03 150 / 0.2);
+
+  --text: oklch(0.25 0.035 155);
+  --text-muted: oklch(0.44 0.03 155);
+  --text-subtle: oklch(0.5 0.025 155);
+
+  --positive: oklch(0.5 0.13 155);
+  --negative: oklch(0.52 0.18 25);
+  --neutral: oklch(0.52 0.02 155);
+  --positive-soft: oklch(0.5 0.13 155 / 0.1);
+  --negative-soft: oklch(0.52 0.18 25 / 0.1);
+
+  --accent: oklch(0.4 0.08 158);
+  --accent-foreground: oklch(0.98 0.012 85);
+  --accent-soft: oklch(0.4 0.08 158 / 0.1);
+
+  --serie-2: oklch(0.62 0.12 60);
+  --brillo-1: oklch(0.85 0.06 85 / 0.7);
+  --brillo-2: oklch(0.8 0.06 150 / 0.35);
+
+  --fuente-titulo: var(--font-fraunces);
+  --titulo-peso: 500;
+  --titulo-espaciado: -0.02em;
+
+  --radius: 0.75rem;
+}
+
+/* Cumbre: tinta profunda y luz de amanecer. */
+[data-estilo="cumbre"] {
+  color-scheme: dark;
+
+  --bg: oklch(0.145 0.02 275);
+  --surface: oklch(0.18 0.022 275);
+  --surface-2: oklch(0.215 0.024 275);
+  --surface-3: oklch(0.255 0.026 275);
+  --border: oklch(1 0 0 / 0.08);
+  --border-strong: oklch(1 0 0 / 0.14);
+
+  --text: oklch(0.965 0.008 275);
+  --text-muted: oklch(0.75 0.018 275);
+  --text-subtle: oklch(0.65 0.018 275);
+
+  --positive: oklch(0.76 0.15 155);
+  --negative: oklch(0.71 0.17 22);
+  --neutral: oklch(0.64 0.015 275);
+  --positive-soft: oklch(0.76 0.15 155 / 0.14);
+  --negative-soft: oklch(0.71 0.17 22 / 0.14);
+
+  --accent: oklch(0.84 0.13 72);
+  --accent-foreground: oklch(0.18 0.03 60);
+  --accent-soft: oklch(0.84 0.13 72 / 0.14);
+
+  --serie-2: oklch(0.72 0.14 290);
+  --brillo-1: oklch(0.6 0.17 290 / 0.35);
+  --brillo-2: oklch(0.78 0.14 60 / 0.22);
+
+  --fuente-texto: var(--font-jakarta);
+  --fuente-titulo: var(--font-jakarta);
+  --titulo-peso: 700;
+  --titulo-espaciado: -0.035em;
+
+  --radius: 0.875rem;
+}
+
+/* Balance: blanco y azul cobalto. */
+[data-estilo="balance"] {
+  color-scheme: light;
+
+  --bg: oklch(0.99 0.002 260);
+  --surface: oklch(1 0 0);
+  --surface-2: oklch(0.97 0.006 260);
+  --surface-3: oklch(0.94 0.009 260);
+  --border: oklch(0.25 0.03 262 / 0.1);
+  --border-strong: oklch(0.25 0.03 262 / 0.17);
+
+  --text: oklch(0.21 0.03 262);
+  --text-muted: oklch(0.46 0.025 262);
+  --text-subtle: oklch(0.53 0.022 262);
+
+  --positive: oklch(0.5 0.13 155);
+  --negative: oklch(0.52 0.18 25);
+  --neutral: oklch(0.54 0.015 262);
+  --positive-soft: oklch(0.5 0.13 155 / 0.1);
+  --negative-soft: oklch(0.52 0.18 25 / 0.1);
+
+  --accent: oklch(0.48 0.2 263);
+  --accent-foreground: oklch(0.99 0 0);
+  --accent-soft: oklch(0.48 0.2 263 / 0.09);
+
+  --serie-2: oklch(0.7 0.13 200);
+  --brillo-1: oklch(0.88 0.06 263 / 0.6);
+  --brillo-2: oklch(0.92 0.05 200 / 0.5);
+
+  --fuente-texto: var(--font-manrope);
+  --fuente-titulo: var(--font-manrope);
+  --titulo-peso: 750;
+  --titulo-espaciado: -0.035em;
+
+  --radius: 0.625rem;
+}
+
+:root {
+  /* Puente hacia los nombres que usan los componentes de shadcn/ui. */
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface-2);
+  --popover-foreground: var(--text);
+  --primary: var(--accent);
+  --primary-foreground: var(--accent-foreground);
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--text);
+  --muted: var(--surface-2);
+  --muted-foreground: var(--text-muted);
+  --destructive: var(--negative);
+  --input: var(--border-strong);
+  --ring: var(--accent);
+  --header-height: 4rem;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-subtle: var(--text-subtle);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-neutral: var(--neutral);
+  --color-positive-soft: var(--positive-soft);
+  --color-negative-soft: var(--negative-soft);
+  --color-accent-soft: var(--accent-soft);
+
+  /* shadcn usa "accent" como fondo de hover, no como color de marca:
+     el acento de Andes se usa en Tailwind como `primary`. */
+  --color-accent: var(--surface-3);
+  --color-accent-foreground: var(--text);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --font-sans: var(--fuente-texto), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", monospace;
+  --font-titulo: var(--fuente-titulo), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+/* Escala tipográfica propia: densa para datos, con tamaños grandes para la portada. */
+@theme {
+  --text-*: initial;
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.375rem;
+  --text-md: 0.9375rem;
+  --text-md--line-height: 1.5rem;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
+  --text-5xl: 3rem;
+  --text-5xl--line-height: 1.05;
+  --text-6xl: 3.75rem;
+  --text-6xl--line-height: 1.02;
+  --text-7xl: 4.5rem;
+  --text-7xl--line-height: 1;
+
+  --ease-suave: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/60;
+  }
+  html {
+    @apply bg-bg font-sans;
+    font-feature-settings: "cv11", "calt";
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-bg text-base text-text antialiased;
+  }
+  ::selection {
+    background: var(--accent-soft);
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  kbd {
+    font-family: var(--font-sans);
+  }
+}
+
+/* Títulos de cada dirección visual: familia, peso y espaciado vienen del estilo. */
+@utility titulo {
+  font-family: var(--font-titulo);
+  font-weight: var(--titulo-peso);
+  letter-spacing: var(--titulo-espaciado);
+  text-wrap: balance;
+}
+
+/* Patrón de puntos para las secciones que aún no tienen datos. */
+@utility fondo-puntos {
+  background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Nombre en el logo mientras se elige la dirección visual (ver Logo.tsx). */
+html[data-estilo] [data-nombre] {
+  display: none;
+}
+html[data-estilo="andes"] [data-nombre="andes"],
+html[data-estilo="cordada"] [data-nombre="cordada"],
+html[data-estilo="cumbre"] [data-nombre="cumbre"],
+html[data-estilo="balance"] [data-nombre="balance"] {
+  display: inline;
+}

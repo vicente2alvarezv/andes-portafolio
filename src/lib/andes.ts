@@ -3,6 +3,7 @@ import { z } from "zod";
 import { MERCADO_IDS, type MercadoId } from "@/config/mercados";
 import { ANDES_URL } from "@/config/site";
 import type { RetornosSemanales } from "@/lib/calculos/analisis-inversiones";
+import { empaquetarVelas, type PaqueteVelas } from "@/lib/calculos/velas";
 import { claveInversion, type ClaveInversion } from "@/lib/inversiones";
 
 /**
@@ -92,4 +93,84 @@ export async function obtenerRetornos(): Promise<RetornosSemanales> {
   "use cache: remote";
   cacheLife({ stale: 3600, revalidate: 6 * 3600, expire: 14 * 24 * 3600 });
   return pedir("/api/retornos", esquemaRetornos);
+}
+
+const esquemaVelas = z.object({
+  ticker: z.string(),
+  moneda: z.enum(["CLP", "USD"]),
+  velas: z.array(
+    z.object({
+      fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      apertura: numeroONulo,
+      maximo: numeroONulo,
+      minimo: numeroONulo,
+      cierre: numeroONulo,
+      volumen: numeroONulo,
+      aproximada: z.boolean(),
+    }),
+  ),
+});
+
+/** Días de calendario: un año más una semana, para tener el precio anterior al primer día del año. */
+const DIAS_VELAS = 372;
+/** Pedidos simultáneos a Andes al armar el paquete: suficientes para ir rápido sin saturarlo. */
+const PEDIDOS_A_LA_VEZ = 8;
+
+type Velas = z.infer<typeof esquemaVelas>;
+
+/** Velas diarias de una acción o del dólar. Cambian durante la jornada: se guardan una hora. */
+async function obtenerVelas(consulta: string): Promise<Velas> {
+  "use cache: remote";
+  cacheLife({ stale: 900, revalidate: 3600, expire: 24 * 3600 });
+  return pedir(`/api/velas?${consulta}&dias=${DIAS_VELAS}`, esquemaVelas);
+}
+
+/** Corre `tarea` para cada elemento con a lo más `limite` a la vez, sin cortar si una falla. */
+async function enTandas<T, R>(
+  lista: readonly T[],
+  limite: number,
+  tarea: (x: T) => Promise<R>,
+): Promise<PromiseSettledResult<R>[]> {
+  const resultados: PromiseSettledResult<R>[] = new Array(lista.length);
+  let siguiente = 0;
+  const trabajador = async () => {
+    while (siguiente < lista.length) {
+      const i = siguiente++;
+      try {
+        resultados[i] = { status: "fulfilled", value: await tarea(lista[i]!) };
+      } catch (error) {
+        resultados[i] = { status: "rejected", reason: error };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limite, lista.length) }, trabajador));
+  return resultados;
+}
+
+/**
+ * Velas del último año de todas las acciones y el dólar, en un solo paquete. Se mandan todas (no
+ * solo las del portafolio) para que el servidor no sepa qué eligió cada persona (regla 4 y P7).
+ * Una acción que no responde queda fuera; si no responde el dólar, falla todo.
+ */
+export async function obtenerPaqueteVelas(): Promise<PaqueteVelas> {
+  const { acciones } = await obtenerAcciones();
+  const [dolar, ...series] = await enTandas([null, ...acciones], PEDIDOS_A_LA_VEZ, (a) =>
+    obtenerVelas(
+      a === null ? "serie=usdclp" : `mercado=${a.mercado}&accion=${encodeURIComponent(a.ticker)}`,
+    ),
+  );
+  if (dolar!.status === "rejected") throw dolar!.reason;
+  const fallidas = acciones.filter((_, i) => series[i]!.status === "rejected");
+  if (fallidas.length > 0) {
+    console.error("[velas] sin respuesta:", fallidas.map((a) => a.clave).join(", "));
+  }
+  return empaquetarVelas(
+    acciones.flatMap((a, i) => {
+      const r = series[i]!;
+      return r.status === "fulfilled"
+        ? [{ clave: a.clave, moneda: r.value.moneda, velas: r.value.velas }]
+        : [];
+    }),
+    dolar!.value.velas,
+  );
 }

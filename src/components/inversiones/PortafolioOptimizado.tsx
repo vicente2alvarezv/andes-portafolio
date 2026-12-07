@@ -1,7 +1,7 @@
 "use client";
 
 import { Save } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   medir,
   optimizar,
@@ -11,7 +11,12 @@ import {
   type Objetivo,
 } from "@/lib/calculos/analisis-inversiones";
 import { topePorAccion } from "@/lib/calculos/cartera";
-import { formatearFecha, formatearPorcentaje, formatearPrecio } from "@/lib/format";
+import {
+  formatearFecha,
+  formatearNumero,
+  formatearPorcentaje,
+  formatearPrecio,
+} from "@/lib/format";
 import {
   crearPortafolio,
   LARGO_NOMBRE,
@@ -19,7 +24,9 @@ import {
   type ClaveInversion,
 } from "@/lib/inversiones";
 import { cn } from "@/lib/utils";
+import { GraficoMezclas } from "./GraficoMezclas";
 import { GraficoPrueba } from "./GraficoPrueba";
+import type { EstadoVelas } from "./useVelas";
 
 const OBJETIVOS: Record<Objetivo, { nombre: string; texto: string }> = {
   propio: {
@@ -39,70 +46,148 @@ const OBJETIVOS: Record<Objetivo, { nombre: string; texto: string }> = {
 
 const pct = (v: number) => formatearPorcentaje(v, 0);
 
-const MEDIDAS: readonly [keyof Medidas, string][] = [
-  ["variacion", "Variación al año"],
-  ["propio", "Riesgo propio"],
-  ["peorSemana", "Peor semana"],
-  ["peorCaida", "Mayor caída"],
+const MEDIDAS: readonly { campo: keyof Medidas; titulo: string; texto: string }[] = [
+  { campo: "propio", titulo: "Riesgo propio", texto: "Lo que se mueve por cosas de cada empresa" },
+  { campo: "variacion", titulo: "Variación al año", texto: "Cuánto sube y baja en total" },
+  { campo: "peorSemana", titulo: "Peor semana", texto: "La semana que más cayó" },
+  { campo: "peorCaida", titulo: "Mayor caída", texto: "La mayor baja desde un máximo" },
 ];
+
+/** Diferencia de tamaño en puntos porcentuales: `6,8 pts menos` / `1,2 pts más`. */
+function puntos(diferencia: number) {
+  const valor = Number((diferencia * 100).toFixed(1));
+  if (valor === 0) return "Igual";
+  return `${formatearNumero(Math.abs(valor), 1, 1)} pts ${valor > 0 ? "más" : "menos"}`;
+}
+
+/** Antes y después de cada medida. Más riesgo nunca se pinta como bueno ni malo: se dice. */
+function Medida({
+  titulo,
+  texto,
+  antes,
+  despues,
+  destacada,
+}: (typeof MEDIDAS)[number] & { antes: number; despues: number; destacada: boolean }) {
+  // Las caídas son negativas: "menos riesgo" es un número más cerca de cero.
+  const tamaño = (v: number) => Math.abs(v);
+  const baja = tamaño(despues) < tamaño(antes) - 0.0005;
+  const sube = tamaño(despues) > tamaño(antes) + 0.0005;
+  return (
+    <div
+      className={cn(
+        "flex flex-col gap-1 rounded-xl border p-3 md:p-4",
+        destacada ? "border-primary/40 bg-accent-soft" : "border-border bg-bg/40",
+      )}
+    >
+      <dt className="text-sm font-medium text-text">{titulo}</dt>
+      <dd className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+        <span className="text-md text-text-muted">
+          <span className="sr-only">antes </span>
+          {formatearPorcentaje(antes, 1)}
+        </span>
+        <span aria-hidden="true" className="text-text-subtle">
+          →
+        </span>
+        <span className={cn("titulo text-2xl", destacada ? "text-primary" : "text-text")}>
+          <span className="sr-only">optimizado </span>
+          {formatearPorcentaje(despues, 1)}
+        </span>
+      </dd>
+      <dd className="text-xs text-text-muted">
+        {baja || sube ? puntos(tamaño(despues) - tamaño(antes)) : "Igual"}
+        <span className="hidden md:inline"> · {texto}</span>
+      </dd>
+    </div>
+  );
+}
 
 function Pesos({
   cartera,
   pesos,
   total,
   nombreDe,
+  base,
 }: {
   cartera: Cartera;
   pesos: readonly number[];
   total: number;
   nombreDe: (clave: string) => string;
+  base: string;
 }) {
+  // Al abrir, las barras optimizadas parten desde las actuales y se mueven a su lugar: se ve el cambio.
+  const [listo, setListo] = useState(false);
+  useEffect(() => {
+    const cuadro = requestAnimationFrame(() => setListo(true));
+    return () => cancelAnimationFrame(cuadro);
+  }, []);
+  const mostrados = listo ? pesos : cartera.actual;
   const maximo = Math.max(...pesos, ...cartera.actual);
-  const barra = "h-2 rounded-r-sm transition-[width] duration-500 ease-suave";
+  const barra = "block h-2 rounded-r-sm transition-[width] duration-700 ease-suave";
   return (
-    <ul aria-label="Cuánto de cada acción" className="flex flex-col gap-4">
-      {cartera.claves.map((clave, i) => (
-        <li key={clave}>
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="truncate text-md font-medium text-text">{nombreDe(clave)}</span>
-            <span className="shrink-0 text-md tabular-nums">
-              <span className="text-text-muted">{pct(cartera.actual[i]!)}</span>
-              <span className="mx-1.5 text-text-subtle">→</span>
-              <span className="font-semibold text-text">{pct(pesos[i]!)}</span>
-            </span>
-          </div>
-          <div aria-hidden="true" className="mt-1.5 flex flex-col gap-0.5">
-            <span
-              className={cn(barra, "bg-neutral")}
-              style={{ width: `${(cartera.actual[i]! / maximo) * 100}%` }}
-            />
-            <span
-              className={cn(barra, "bg-primary")}
-              style={{ width: `${(pesos[i]! / maximo) * 100}%` }}
-            />
-          </div>
-          {total > 0 && (
-            <p className="mt-1 text-xs text-text-muted tabular-nums">
-              Serían {formatearPrecio(total * pesos[i]!, "CLP", 0)}
-            </p>
-          )}
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-col gap-4">
+      <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-text-muted">
+        <span className="flex items-center gap-2">
+          <span aria-hidden="true" className="h-2 w-5 rounded-r-sm bg-neutral" />
+          {base}
+        </span>
+        <span className="flex items-center gap-2">
+          <span aria-hidden="true" className="h-2 w-5 rounded-r-sm bg-primary" />
+          Optimizado
+        </span>
+      </p>
+      <ul aria-label="Cuánto de cada acción" className="flex flex-col gap-4">
+        {cartera.claves.map((clave, i) => (
+          <li key={clave}>
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="truncate text-md font-medium text-text">{nombreDe(clave)}</span>
+              <span className="shrink-0 text-md tabular-nums">
+                <span className="text-text-muted">{pct(cartera.actual[i]!)}</span>
+                <span aria-hidden="true" className="mx-1.5 text-text-subtle">
+                  →
+                </span>
+                <span className="sr-only"> pasa a </span>
+                <span className="font-semibold text-text">{pct(pesos[i]!)}</span>
+              </span>
+            </div>
+            <div aria-hidden="true" className="mt-1.5 flex flex-col gap-0.5">
+              <span
+                className={cn(barra, "bg-neutral")}
+                style={{ width: `${(cartera.actual[i]! / maximo) * 100}%` }}
+              />
+              <span
+                className={cn(barra, "bg-primary")}
+                style={{ width: `${(mostrados[i]! / maximo) * 100}%` }}
+              />
+            </div>
+            {total > 0 && (
+              <p className="mt-1 text-xs text-text-muted tabular-nums">
+                {formatearPrecio(total * cartera.actual[i]!, "CLP", 0)} →{" "}
+                {formatearPrecio(total * pesos[i]!, "CLP", 0)}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
-/** Resultado de optimizar: pesos, riesgo antes y después, y una prueba con datos no vistos. */
+/**
+ * Antes y después: el portafolio de la persona (o partes iguales, si no puso montos) frente a la
+ * mezcla optimizada. Se muestra apenas hay dos acciones que se pueden optimizar, sin otro clic.
+ */
 export function PortafolioOptimizado({
   cartera,
   nombre,
   total,
   nombreDe,
+  velas,
 }: {
   cartera: Cartera;
   nombre: string;
   total: number;
   nombreDe: (clave: string) => string;
+  velas: EstadoVelas;
 }) {
   const [objetivo, setObjetivo] = useState<Objetivo>("propio");
   const { pesos, antes, despues, prueba } = useMemo(() => {
@@ -127,15 +212,40 @@ export function PortafolioOptimizado({
   return (
     <section
       aria-labelledby="optimizado-titulo"
-      className="rounded-xl border border-border-strong bg-surface p-4 md:p-6"
+      className="relative isolate overflow-hidden rounded-2xl border border-border-strong bg-surface p-4 md:p-7"
     >
-      <h2 id="optimizado-titulo" className="text-xl font-semibold tracking-tight text-text">
-        Portafolio optimizado
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(55%_45%_at_100%_0%,var(--brillo-2),transparent_70%)]"
+      />
+      <p className="text-sm font-semibold tracking-wide text-primary uppercase">Antes y después</p>
+      <h2 id="optimizado-titulo" className="mt-1.5 titulo text-2xl text-text md:text-3xl">
+        {base} y optimizado
       </h2>
+      <p className="mt-2 max-w-2xl text-md text-text-muted">
+        Las mismas empresas y la misma plata, repartidas para que pesen menos los problemas de una
+        sola. Con precios desde el {formatearFecha(cartera.fechas[0]!)}. No es una recomendación.
+      </p>
+
+      <dl
+        aria-label={`Riesgo: ${base.toLowerCase()} y optimizado`}
+        className="mt-5 grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-3"
+      >
+        {MEDIDAS.map((m) => (
+          <Medida
+            key={m.campo}
+            {...m}
+            antes={antes[m.campo]}
+            despues={despues[m.campo]}
+            destacada={m.campo === "propio"}
+          />
+        ))}
+      </dl>
+
       <div
         role="group"
         aria-label="Qué buscar"
-        className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 py-1 md:mx-0 md:px-0"
+        className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 py-1 md:mx-0 md:px-0"
       >
         {(Object.keys(OBJETIVOS) as Objetivo[]).map((o) => (
           <button
@@ -156,19 +266,9 @@ export function PortafolioOptimizado({
       </div>
       <p className="mt-2 max-w-2xl text-sm text-text-muted">{OBJETIVOS[objetivo].texto}</p>
 
-      <div className="mt-6 grid items-start gap-x-12 gap-y-8 lg:grid-cols-2">
+      <div className="mt-6 grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
         <div className="flex flex-col gap-5">
-          <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-text-muted">
-            <span className="flex items-center gap-2">
-              <span aria-hidden="true" className="h-2 w-5 rounded-r-sm bg-neutral" />
-              {base}
-            </span>
-            <span className="flex items-center gap-2">
-              <span aria-hidden="true" className="h-2 w-5 rounded-r-sm bg-primary" />
-              Optimizado
-            </span>
-          </p>
-          <Pesos cartera={cartera} pesos={pesos} total={total} nombreDe={nombreDe} />
+          <Pesos cartera={cartera} pesos={pesos} total={total} nombreDe={nombreDe} base={base} />
           {objetivo !== "parejo" && (
             <p className="text-xs text-text-subtle">
               Máximo {pct(topePorAccion(cartera.claves.length))} por acción, para que no quede todo
@@ -186,47 +286,31 @@ export function PortafolioOptimizado({
             </button>
           )}
         </div>
-        <div className="flex flex-col gap-8">
-          <table className="w-full text-md tabular-nums">
-            <caption className="sr-only">Riesgo antes y después de optimizar</caption>
-            <thead>
-              <tr className="border-b border-border text-right text-xs text-text-muted">
-                <th scope="col" className="pb-2 text-left font-medium">
-                  Desde {formatearFecha(cartera.fechas[0]!)}
-                </th>
-                <th scope="col" className="pb-2 pl-3 font-medium">
-                  {base}
-                </th>
-                <th scope="col" className="pb-2 pl-3 font-medium">
-                  Optimizado
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {MEDIDAS.map(([campo, titulo]) => (
-                <tr key={campo} className="border-b border-border text-right last:border-b-0">
-                  <th scope="row" className="py-2.5 text-left font-normal text-text">
-                    {titulo}
-                  </th>
-                  <td className="py-2.5 pl-3 text-text-muted">
-                    {formatearPorcentaje(antes[campo], 1)}
-                  </td>
-                  <td className="py-2.5 pl-3 font-semibold text-text">
-                    {formatearPorcentaje(despues[campo], 1)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {prueba ? (
-            <GraficoPrueba prueba={prueba} base={base} />
-          ) : (
-            <p className="text-sm text-text-muted">
-              Para probar la mezcla con datos que no vio hacen falta dos años de historia en común.
-            </p>
-          )}
-        </div>
+        <GraficoMezclas
+          velas={velas}
+          claves={cartera.claves}
+          mezclas={[
+            { nombre: base, pesos: cartera.actual, clase: "bg-neutral" },
+            { nombre: "Optimizado", pesos, clase: "bg-primary" },
+          ]}
+          total={total}
+          nombreDe={nombreDe}
+        />
       </div>
+
+      <div className="mt-8 border-t border-border pt-6">
+        {prueba ? (
+          <GraficoPrueba prueba={prueba} base={base} />
+        ) : (
+          <p className="text-sm text-text-muted">
+            Para probar la mezcla con datos que no vio hacen falta dos años de historia en común.
+          </p>
+        )}
+      </div>
+      <p className="mt-6 text-xs text-text-subtle">
+        Riesgo medido con retornos semanales en pesos desde el {formatearFecha(cartera.fechas[0]!)}.
+        Describe lo que ya pasó: no proyecta rentabilidades ni recomienda comprar o vender.
+      </p>
     </section>
   );
 }

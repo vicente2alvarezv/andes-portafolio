@@ -30,6 +30,8 @@ import { Optimizador } from "./Optimizador";
 import { SelectorPortafolio } from "./SelectorPortafolio";
 import { usePortafolios } from "./usePortafolios";
 import { useRetornos } from "./useRetornos";
+import { useVelas } from "./useVelas";
+import { VelasAcciones } from "./VelasAcciones";
 
 export type { AccionInversion };
 
@@ -159,6 +161,10 @@ export function MisInversiones({
 }) {
   const portafolios = usePortafolios();
   const retornos = useRetornos();
+  // Los precios diarios pesan más: se piden recién cuando hay alguna acción que mostrar.
+  const velas = useVelas(
+    portafolios !== null && portafolioActivo(portafolios).inversiones.length > 0,
+  );
   const parametros = useSearchParams();
   const guiaAbierta = parametros.has("guia");
   // Andes Screener manda aquí con `?agregar=chile:SQM-B` desde la ficha de una acción.
@@ -208,15 +214,25 @@ export function MisInversiones({
         </div>
       </div>
       {elegidas.length > 0 && (
-        <Optimizador key={activo.id} nombre={activo.nombre} elegidas={elegidas} retornos={retornos}>
-          <ul
-            aria-label={`Acciones de ${activo.nombre}`}
-            className="rounded-lg border border-border bg-surface px-4 py-1"
-          >
-            {elegidas.map((e) => (
-              <Fila key={e.inversion.clave} {...e} total={total} />
-            ))}
-          </ul>
+        <Optimizador
+          key={activo.id}
+          nombre={activo.nombre}
+          elegidas={elegidas}
+          retornos={retornos}
+          velas={velas.datos}
+          graficos={<VelasAcciones elegidas={elegidas} velas={velas} />}
+        >
+          <div>
+            <h2 className="mb-2.5 text-md font-medium text-text">Cuánto tienes en cada una</h2>
+            <ul
+              aria-label={`Acciones de ${activo.nombre}`}
+              className="rounded-lg border border-border bg-surface px-4 py-1"
+            >
+              {elegidas.map((e) => (
+                <Fila key={e.inversion.clave} {...e} total={total} />
+              ))}
+            </ul>
+          </div>
         </Optimizador>
       )}
     </div>

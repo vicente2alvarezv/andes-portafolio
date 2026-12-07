@@ -16,12 +16,12 @@ test("crear un portafolio, optimizarlo y que siga ahí al volver", async ({ page
   await buscador.fill("");
   await page.getByLabel("Cuánto tienes en Nvidia, en pesos").pressSequentially("1500000");
   await page.getByLabel("Cuánto tienes en Falabella, en pesos").pressSequentially("500000");
-  await expect(page.getByText("$2.000.000")).toBeVisible();
+  await expect(page.getByText("$2.000.000", { exact: true })).toBeVisible();
   await expect(page.getByText(/no incluye a Anthropic/)).toBeVisible({ timeout: 30_000 });
 
-  await page.getByRole("button", { name: "Optimizar portafolio" }).click();
-  const resultado = page.getByRole("region", { name: "Portafolio optimizado" });
-  await expect(resultado).toBeInViewport();
+  // El antes y después aparece solo, sin apretar nada.
+  const resultado = page.getByRole("region", { name: "Tu portafolio y optimizado" });
+  await expect(resultado).toBeVisible();
   await expect(resultado.getByText("75%").first()).toBeVisible();
   await resultado.getByRole("button", { name: "Riesgo parejo" }).click();
   await expect(resultado.getByText(/misma cuota de riesgo/)).toBeVisible();
@@ -64,7 +64,7 @@ test("desde la portada, la guía deja el portafolio armado", async ({ page }) =>
 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page).toHaveURL(/\/portafolio$/);
-  await expect(page.getByText("$500.000")).toBeVisible();
+  await expect(page.getByText("$500.000", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Cuánto tienes en Nvidia, en pesos")).not.toHaveValue("");
 });
 
@@ -95,7 +95,118 @@ test("la lista de la persona no viaja al servidor", async ({ page }) => {
   page.on("request", (r) => pedidos.push(`${r.url()} ${r.postData() ?? ""}`));
   await page.goto("/portafolio");
   await expect(page.getByRole("heading", { name: /CAPM/ })).toBeVisible({ timeout: 30_000 });
+  // Los precios diarios también llegan sin decir cuáles se miran.
+  await expect(
+    page.getByRole("region", { name: "Tus acciones, día a día" }).getByRole("article"),
+  ).toHaveCount(1, { timeout: 90_000 });
+  expect(pedidos.some((p) => p.includes("/api/velas"))).toBe(true);
   expect(pedidos.filter((p) => /FALABELLA|987654/.test(p))).toEqual([]);
+});
+
+const DOS_ACCIONES = {
+  lista: [
+    {
+      id: 1,
+      nombre: "Mi portafolio",
+      inversiones: [
+        { clave: "chile:FALABELLA", monto: 1_000_000 },
+        { clave: "internacional:AAPL", monto: 3_000_000 },
+      ],
+    },
+  ],
+  activo: 1,
+};
+
+test("al abrir, el antes y después está arriba con las dos mezclas", async ({ page }) => {
+  await page.addInitScript(
+    (p) => localStorage.setItem("andes:portafolios", JSON.stringify(p)),
+    DOS_ACCIONES,
+  );
+  const errores: string[] = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errores.push(m.text()));
+  await page.goto("/portafolio");
+
+  const comparacion = page.getByRole("region", { name: "Tu portafolio y optimizado" });
+  await expect(comparacion).toBeVisible({ timeout: 30_000 });
+  await expect(comparacion.getByText("No es una recomendación", { exact: false })).toBeVisible();
+  // Va antes que la lista de acciones.
+  const arriba = (await comparacion.boundingBox())!.y;
+  const lista = (await page
+    .getByRole("heading", { name: "Cuánto tienes en cada una" })
+    .boundingBox())!.y;
+  expect(arriba).toBeLessThan(lista);
+
+  const medidas = comparacion.getByRole("definition");
+  await expect(comparacion.getByText("Riesgo propio", { exact: true })).toBeVisible();
+  await expect(medidas.filter({ hasText: /optimizado/ }).first()).toContainText("%");
+  // Los pesos: 25% → algo, y el mismo monto total repartido de otra forma.
+  const pesos = comparacion.getByRole("list", { name: "Cuánto de cada acción" });
+  await expect(pesos.getByRole("listitem")).toHaveCount(2);
+  await expect(pesos).toContainText("25%");
+
+  // El gráfico diario de las dos mezclas, a la misma escala y con la misma fecha.
+  await expect(comparacion.getByText("Las dos mezclas, día a día")).toBeVisible({
+    timeout: 90_000,
+  });
+  await expect(comparacion.getByRole("figure")).toHaveCount(2);
+  await expect(comparacion.getByText("Tus $4.000.000 repartidos", { exact: false })).toBeVisible();
+  const periodo = comparacion.getByRole("group", { name: "Periodo de las dos mezclas" });
+  await periodo.getByRole("button", { name: "3M" }).click();
+  await expect(periodo.getByRole("button", { name: "3M" })).toHaveAttribute("aria-pressed", "true");
+  const graficos = comparacion.getByRole("application");
+  await graficos.first().focus();
+  await page.keyboard.press("ArrowLeft");
+  // Al moverse en uno, el otro marca el mismo día.
+  const leyendas = comparacion.getByRole("figure").locator("[aria-live]");
+  const [dia1, dia2] = await Promise.all([
+    leyendas.nth(0).locator("span").first().textContent(),
+    leyendas.nth(1).locator("span").first().textContent(),
+  ]);
+  expect(dia1).toBe(dia2);
+
+  await expect(
+    comparacion.getByRole("button", { name: "Guardar como otro portafolio" }),
+  ).toBeVisible();
+  expect(errores).toEqual([]);
+});
+
+test("un gráfico diario por acción, con velas o barras y periodo", async ({ page }) => {
+  await page.addInitScript(
+    (p) => localStorage.setItem("andes:portafolios", JSON.stringify(p)),
+    DOS_ACCIONES,
+  );
+  await page.goto("/portafolio");
+  const seccion = page.getByRole("region", { name: "Tus acciones, día a día" });
+  const tarjetas = seccion.getByRole("article");
+  await expect(tarjetas).toHaveCount(2, { timeout: 90_000 });
+  await expect(tarjetas.first()).toContainText("Falabella");
+  await expect(tarjetas.nth(1)).toContainText("US$");
+
+  const tipo = seccion.getByRole("group", { name: "Tipo de gráfico" });
+  await tipo.getByRole("button", { name: "Barras" }).click();
+  await expect(tipo.getByRole("button", { name: "Barras" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(seccion.getByRole("application").first()).toHaveAccessibleName(/^Barras diarias/);
+
+  const periodo = seccion.getByRole("group", { name: "Periodo" });
+  await periodo.getByRole("button", { name: "1M" }).click();
+  await expect(tarjetas.first()).toContainText("en 1M");
+
+  // Con el teclado se recorre día a día; la leyenda dice la fecha y el cierre.
+  const grafico = seccion.getByRole("application").first();
+  const leyenda = tarjetas.first().locator("[aria-live]");
+  const antes = await leyenda.textContent();
+  await grafico.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(leyenda).not.toHaveText(antes!);
+  await expect(leyenda).toContainText("$");
+
+  // Sin desplazamiento lateral de la página.
+  const ancho = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(ancho).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
 
 test("una acción enviada desde Andes Screener queda agregada una sola vez", async ({ page }) => {

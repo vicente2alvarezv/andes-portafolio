@@ -58,7 +58,8 @@ guardado con `"use cache: remote"` + `cacheLife`. Rutas disponibles (sin clave):
 - `GET /api/velas?mercado=chile&accion=SQM-B&dias=365` (hasta 730) → velas diarias `fecha`, `apertura`,
   `maximo`, `minimo`, `cierre`, `volumen`, `aproximada`, ajustadas por dividendos. Si la barra de Yahoo es
   incoherente o el día se armó con datos intradía, `apertura`/`maximo`/`minimo` vienen en `null`: dibuja
-  solo el cierre, nunca los inventes.
+  solo el cierre, nunca los inventes. `GET /api/velas?serie=usdclp&dias=365` da el dólar diario en pesos
+  (para pasar a pesos las acciones de EE.UU.; su volumen es 0).
 - `GET /api/historia?mercado=chile&accion=TICKER` → cierres de 90 días (lo usa la ficha de Andes).
 
 Las acciones nuevas (Anthropic `ANT`, SpaceX `SPCX`) tienen menos de un año de historia: el cálculo las

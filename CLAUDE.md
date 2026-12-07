@@ -116,12 +116,15 @@ deja fuera y lo dice.
 
 ## Código
 
-- `src/app/`: portada (`page.tsx`), herramienta (`portafolio/`), metodología, `api/retornos` (proxy).
+- `src/app/`: portada (`page.tsx`), herramienta (`portafolio/`), metodología, `api/retornos` y
+  `api/velas` (proxies que mandan los datos de todas las acciones juntos, por privacidad: P7).
 - `src/lib/andes.ts`: cliente de la API de Andes. `src/lib/ejemplo.ts` y `src/lib/portada.ts`: cálculos
   de la portada. `src/lib/calculos/`: `cartera.ts` (regresión, Ledoit-Wolf, mínima varianza, riesgo
   parejo), `analisis-inversiones.ts` (preparar cartera, optimizar, medir, prueba del último año, CAPM),
-  `diversificacion.ts` (curva exacta).
-- `src/components/inversiones/`: la herramienta (guía, portafolios, optimizador, CAPM, prueba).
+  `diversificacion.ts` (curva exacta), `velas.ts` (paquete de velas, periodos y valor diario del
+  portafolio en pesos: P8).
+- `src/components/inversiones/`: la herramienta (guía, portafolios, antes y después, gráficos diarios
+  en SVG propio, CAPM, prueba).
 - Nombres del dominio en español; Next.js 16 con Cache Components (lee `node_modules/next/dist/docs/`
   antes de usar una API de memoria); TypeScript estricto; Tailwind 4.
 

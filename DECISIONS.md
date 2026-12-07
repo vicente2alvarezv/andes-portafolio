@@ -32,3 +32,58 @@ de riesgo, CAPM solo hacia atrás y prueba con el último año que el optimizado
   y se eligió Cumbre: tinta azul profunda, acento ámbar de amanecer y Plus Jakarta Sans en todo.
 - El ámbar es solo para lo que se toca; verde y rojo siguen siendo subidas y bajadas.
 - Pendiente antes de difundir: revisar marcas parecidas en INAPI y el dominio en NIC Chile.
+
+### P5 · Antes y después, sin otro clic (2026-12-07)
+
+- Al abrir `/portafolio` con dos o más acciones que se pueden optimizar, lo primero bajo el total es la
+  comparación: "Tu portafolio" (pesos según los montos; partes iguales si no hay montos) frente a
+  "Optimizado" (objetivo por defecto: menos riesgo propio). Ya no existe el botón "Optimizar
+  portafolio": el resultado era lo que la gente venía a ver y quedaba escondido.
+- Es el mismo `PortafolioOptimizado` (objetivos, tope por acción, prueba del último año, "Guardar como
+  otro portafolio"), reordenado: las cuatro medidas de `medir` como antes → después, los pesos con una
+  transición desde los actuales hasta los optimizados, el gráfico diario de las dos mezclas y la prueba.
+- CMF: solo pasado, siempre contra la mezcla actual o partes iguales, "No es una recomendación" en el
+  encabezado y sin proyecciones. El gráfico diario usa los pesos de hoy hacia atrás (dentro de la
+  muestra) y lo dice; la prueba sin mirar el futuro sigue siendo "¿Habría funcionado?".
+- La portada muestra lo mismo en chico: partes iguales → optimizado por empresa, con el ejemplo real que
+  ya calculaba (P3). La barra ámbar parte del largo de partes iguales y llega a la propuesta.
+
+### P6 · Gráficos diarios propios, en SVG (2026-12-07)
+
+- Velas o barras OHLC con volumen, una tarjeta por acción y los mismos controles para todas (periodo
+  1M, 3M, 6M, 1A y tipo). En pantallas grandes es una grilla; en el celular, tarjetas que se deslizan de
+  lado con el pulgar (sin depender del hover: se toca un día para verlo).
+- Se evaluó TradingView Lightweight Charts (Apache-2.0, gratis). Se prefirió SVG propio: son varios
+  gráficos chicos a la vez (un canvas y un logo de atribución por cada uno), el día "solo cierre" se
+  dibuja directo, no suma dependencia ni peso al bundle y el código se puede explicar en una entrevista.
+  Cada gráfico son seis trazos (`path`) aunque tenga 250 velas.
+- Si Andes manda `apertura`, `maximo` y `minimo` en `null`, ese día se dibuja como una raya en el
+  cierre. No se completa con el cierre anterior ni con nada.
+
+### P7 · Las velas de todas las acciones viajan juntas (2026-12-07)
+
+- `/api/velas` de Cumbre pide a Andes las velas de un año (372 días) de las ~131 acciones y del dólar,
+  ocho a la vez, guarda cada una una hora (`"use cache: remote"`) y responde un solo paquete con fechas
+  comunes. La CDN lo guarda 30 minutos.
+- Por qué todas: pedir solo las del portafolio le diría al servidor qué eligió cada persona, y eso rompe
+  la regla de privacidad (y su prueba). Es lo mismo que ya se hace con `/api/retornos`.
+- Costo: ~1 MB sin comprimir, ~400 KB con gzip (menos con brotli). Para bajarlo: precios redondeados
+  (pesos enteros sobre $1.000, centavos bajo eso; error < 0,05%) y volumen con cuatro cifras y una
+  escala por acción. Se pide solo cuando el portafolio tiene acciones, después de mostrar la página.
+- Si una acción no responde queda fuera (y su tarjeta lo dice); si no responde el dólar, falla todo con
+  un mensaje y "Reintentar". Mejora posible: que Andes entregue todas las velas en una sola ruta.
+
+### P8 · El portafolio en barras de cierre a cierre (2026-12-07)
+
+- Valor diario en pesos de comprar al cierre del primer día del periodo y no rebalancear (comprar y
+  mantener): es lo que vive quien invierte, y no requiere suponer una frecuencia de rebalanceo.
+- Acciones de EE.UU. en pesos con el dólar observado del mismo día. El día en que una bolsa no abrió,
+  sus acciones valen su último cierre (y el dólar, el último conocido).
+- El máximo y el mínimo de un portafolio no son la suma ponderada de los de cada acción: esa suma es
+  solo una cota (cada una toca su máximo a distinta hora, y Santiago y Nueva York no abren juntas). No se
+  muestran.
+- La apertura ponderada sí se calcula (`velasPortafolio`), pero queda vacía cada vez que a una acción le
+  falta la suya: con datos reales eso pasaba en muchos días y el gráfico salía cortado. Por eso se dibuja
+  cada barra del cierre anterior al cierre del día: los dos datos son reales todos los días, el color
+  dice si subió o bajó, y la leyenda muestra solo el cierre.
+- Todo es puro en `src/lib/calculos/velas.ts`, con pruebas de feriados, velas sin OHLC, dólar y pesos.

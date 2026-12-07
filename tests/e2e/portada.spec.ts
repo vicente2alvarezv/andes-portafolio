@@ -6,6 +6,9 @@ test("la portada explica el riesgo con datos reales", async ({ page }) => {
   // El ejemplo trae seis empresas reales y sus porcentajes.
   const vista = page.getByRole("figure");
   await expect(vista.getByRole("listitem")).toHaveCount(6, { timeout: 30_000 });
+  // Antes y después en chico: partes iguales → optimizado.
+  await expect(vista).toContainText("Partes iguales");
+  await expect(vista.getByRole("listitem").first()).toContainText("pasa a");
 
   const deslizador = page.getByLabel("Cantidad de empresas");
   const riesgo = page.locator("dd").first();

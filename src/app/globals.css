@@ -183,6 +183,16 @@
   text-wrap: balance;
 }
 
+/* Barra que parte del largo de `--desde` y llega a su ancho: el antes y después de la portada. */
+@keyframes desde-iguales {
+  from {
+    width: var(--desde);
+  }
+}
+@utility animate-desde-iguales {
+  animation: desde-iguales 900ms var(--ease-suave) both;
+}
+
 /* Patrón de puntos para las secciones que aún no tienen datos. */
 @utility fondo-puntos {
   background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);

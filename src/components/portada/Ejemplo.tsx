@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { GraficoPrueba } from "@/components/inversiones/GraficoPrueba";
 import { MERCADOS } from "@/config/mercados";
 import type { Ejemplo as DatosEjemplo } from "@/lib/ejemplo";
@@ -8,29 +9,54 @@ import { cn } from "@/lib/utils";
 export function VistaPrevia({ ejemplo }: { ejemplo: DatosEjemplo }) {
   const { iguales, optimizado } = ejemplo.medidas;
   const orden = [...ejemplo.empresas].sort((a, b) => b.optimizado - a.optimizado);
-  const mayor = orden[0]!.optimizado;
+  const mayor = Math.max(orden[0]!.optimizado, orden[0]!.iguales);
   return (
     <figure className="relative rounded-2xl border border-border-strong bg-surface/90 p-5 shadow-2xl shadow-black/20 backdrop-blur md:p-6">
       <figcaption className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
-        <span className="text-base font-semibold text-text">Así quedaría repartido</span>
+        <span className="text-base font-semibold text-text">Antes y después</span>
         <span className="text-sm text-text-subtle">Ejemplo con datos reales</span>
       </figcaption>
-      <ul className="mt-5 flex flex-col gap-3.5">
+      <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-muted">
+        <span className="flex items-center gap-2">
+          <span aria-hidden="true" className="h-1.5 w-4 rounded-full bg-neutral" />
+          Partes iguales
+        </span>
+        <span className="flex items-center gap-2">
+          <span aria-hidden="true" className="h-1.5 w-4 rounded-full bg-primary" />
+          Optimizado
+        </span>
+      </p>
+      <ul className="mt-4 flex flex-col gap-3">
         {orden.map((e, i) => (
           <li key={e.clave}>
             <div className="flex items-baseline justify-between gap-3 text-base">
               <span className="truncate font-medium text-text">{e.nombre}</span>
-              <span className="font-semibold text-text tabular-nums">
-                {formatearPorcentaje(e.optimizado, 0)}
+              <span className="shrink-0 tabular-nums">
+                <span className="text-text-muted">{formatearPorcentaje(e.iguales, 0)}</span>
+                <span aria-hidden="true" className="mx-1.5 text-text-subtle">
+                  →
+                </span>
+                <span className="sr-only"> pasa a </span>
+                <span className="font-semibold text-text">
+                  {formatearPorcentaje(e.optimizado, 0)}
+                </span>
               </span>
             </div>
-            <div aria-hidden="true" className="mt-1.5 h-2 rounded-full bg-surface-3">
+            <div aria-hidden="true" className="mt-1.5 flex flex-col gap-0.5">
               <span
-                className="block h-full animate-in rounded-full bg-primary duration-700 fill-mode-backwards fade-in slide-in-from-left-8"
-                style={{
-                  width: `${(e.optimizado / mayor) * 100}%`,
-                  animationDelay: `${150 + i * 70}ms`,
-                }}
+                className="block h-1.5 rounded-full bg-neutral/70"
+                style={{ width: `${(e.iguales / mayor) * 100}%` }}
+              />
+              {/* Parte del largo de partes iguales y se mueve hasta el optimizado: se ve el cambio. */}
+              <span
+                className="block h-1.5 animate-desde-iguales rounded-full bg-primary"
+                style={
+                  {
+                    width: `${(e.optimizado / mayor) * 100}%`,
+                    "--desde": `${(e.iguales / mayor) * 100}%`,
+                    animationDelay: `${300 + i * 80}ms`,
+                  } as CSSProperties
+                }
               />
             </div>
           </li>

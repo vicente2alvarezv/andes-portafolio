@@ -203,7 +203,8 @@ export function VelasAcciones({
           <p className="text-xs text-text-subtle">
             Precios diarios de Yahoo Finance vía Andes Screener, hasta el {fechaCorta(datos.hasta)}.
             Si un día viene solo con el cierre (una raya), es porque la fuente no entregó una vela
-            confiable: no la completamos.
+            confiable: no la completamos. Cuando eso pasa en la mayoría de los días (hoy, casi todas
+            las de Chile), se dibuja una línea con los cierres.
           </p>
         </>
       )}

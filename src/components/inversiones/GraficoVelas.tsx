@@ -158,6 +158,13 @@ export function GraficoVelas({
   const marcas = marcasDeEje(minimo, maximo).filter((m) => m >= minimo && m <= maximo);
   const mayorVolumen = Math.max(0, ...velas.map((v) => v.volumen ?? 0));
   const conVolumen = mayorVolumen > 0;
+  // Si la mayoría de los días llegó solo con el cierre (pasa en Chile), una línea de cierres se lee
+  // mejor que una fila de rayas sueltas. Los días con vela completa siguen en la leyenda.
+  const enLinea = !soloCierre && velas.filter((v) => v.apertura === null).length > n / 2;
+  const linea = enLinea
+    ? velas.map((v, k) => `${k === 0 ? "M" : "L"}${k + 0.5} ${y(v.cierre).toFixed(2)}`).join("")
+    : "";
+  const lineaSube = n > 0 && velas[n - 1]!.cierre >= velas[0]!.cierre;
   const trazos = useMemo(
     () => trazar(velas, tipo, y, mayorVolumen),
     // `y` depende solo del rango y las velas.
@@ -256,20 +263,33 @@ export function GraficoVelas({
                 <path d={trazos.volumenBaja} className="fill-negative" />
               </g>
             )}
-            <g fill="none" strokeWidth={grueso}>
+            {enLinea ? (
               <path
-                d={trazos.mechaSube}
-                className="stroke-positive"
+                d={linea}
+                fill="none"
+                strokeWidth={1.75}
+                strokeLinejoin="round"
+                className={lineaSube ? "stroke-positive" : "stroke-negative"}
                 vectorEffect="non-scaling-stroke"
               />
-              <path
-                d={trazos.mechaBaja}
-                className="stroke-negative"
-                vectorEffect="non-scaling-stroke"
-              />
-            </g>
-            <path d={trazos.cuerpoSube} className="fill-positive" />
-            <path d={trazos.cuerpoBaja} className="fill-negative" />
+            ) : (
+              <>
+                <g fill="none" strokeWidth={grueso}>
+                  <path
+                    d={trazos.mechaSube}
+                    className="stroke-positive"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  <path
+                    d={trazos.mechaBaja}
+                    className="stroke-negative"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </g>
+                <path d={trazos.cuerpoSube} className="fill-positive" />
+                <path d={trazos.cuerpoBaja} className="fill-negative" />
+              </>
+            )}
           </svg>
           <span
             aria-hidden="true"

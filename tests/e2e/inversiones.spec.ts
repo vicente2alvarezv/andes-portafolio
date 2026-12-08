@@ -16,7 +16,8 @@ test("crear un portafolio, optimizarlo y que siga ahí al volver", async ({ page
   await buscador.fill("");
   await page.getByLabel("Cuánto tienes en Nvidia, en pesos").pressSequentially("1500000");
   await page.getByLabel("Cuánto tienes en Falabella, en pesos").pressSequentially("500000");
-  await expect(page.getByText("$2.000.000", { exact: true })).toBeVisible();
+  // El total de arriba (el panel "Hoy" repite el monto más abajo).
+  await expect(page.getByText("$2.000.000", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/no incluye a Anthropic/)).toBeVisible({ timeout: 30_000 });
 
   // El antes y después aparece solo, sin apretar nada.
@@ -64,7 +65,8 @@ test("desde la portada, la guía deja el portafolio armado", async ({ page }) =>
 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page).toHaveURL(/\/portafolio$/);
-  await expect(page.getByText("$500.000", { exact: true })).toBeVisible();
+  // El total de arriba (el panel "Hoy" repite el monto más abajo).
+  await expect(page.getByText("$500.000", { exact: true }).first()).toBeVisible();
   await expect(page.getByLabel("Cuánto tienes en Nvidia, en pesos")).not.toHaveValue("");
 });
 
@@ -171,6 +173,33 @@ test("al abrir, el antes y después está arriba con las dos mezclas", async ({ 
     comparacion.getByRole("button", { name: "Guardar como otro portafolio" }),
   ).toBeVisible();
   expect(errores).toEqual([]);
+});
+
+test("hoy, en vivo: se amplía a pantalla completa y se cierra", async ({ page }) => {
+  await page.addInitScript(
+    (p) => localStorage.setItem("andes:portafolios", JSON.stringify(p)),
+    DOS_ACCIONES,
+  );
+  const pedidos: string[] = [];
+  page.on("request", (r) => pedidos.push(r.url()));
+  await page.goto("/portafolio");
+  const panel = page.getByRole("region", { name: /^Hoy:/ });
+  await expect(panel).toBeVisible({ timeout: 30_000 });
+  // Los dos valores de hoy, con su cambio desde el cierre anterior y el signo a la vista.
+  await expect(panel.getByRole("definition").first()).toContainText("$", { timeout: 30_000 });
+  await expect(panel.getByText(/Último precio/)).toBeVisible();
+
+  await panel.getByRole("button", { name: "Ampliar" }).click();
+  const grande = page.getByRole("dialog", { name: "Tu portafolio y optimizado" });
+  await expect(grande).toBeVisible();
+  await expect(grande.getByRole("application")).toBeVisible();
+  await grande.getByRole("group", { name: "Periodo" }).getByRole("button", { name: "1A" }).click();
+  await expect(grande.getByRole("table")).toContainText("Falabella");
+  await page.keyboard.press("Escape");
+  await expect(grande).toBeHidden();
+  // Se piden todas las cotizaciones, nunca solo las de la persona.
+  expect(pedidos.some((u) => u.endsWith("/api/cotizaciones"))).toBe(true);
+  expect(pedidos.filter((u) => /FALABELLA|AAPL/.test(u))).toEqual([]);
 });
 
 test("un gráfico diario por acción, con velas o barras y periodo", async ({ page }) => {

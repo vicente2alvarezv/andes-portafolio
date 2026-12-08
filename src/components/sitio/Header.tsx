@@ -1,4 +1,4 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, BriefcaseBusiness } from "lucide-react";
 import Link from "next/link";
 import { RUTA_GUIA } from "@/config/mercados";
 import { ANDES_PUBLICO } from "@/config/site";
@@ -27,6 +27,14 @@ export function Header() {
         <div className="ml-auto flex items-center gap-1">
           <Link href="/portafolio" className={`${ENLACE} max-sm:hidden`}>
             Mi portafolio
+          </Link>
+          {/* En el celular no cabe el texto: el mismo enlace, como ícono (quien vuelve busca esto). */}
+          <Link
+            href="/portafolio"
+            aria-label="Mi portafolio"
+            className="flex size-11 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-2 hover:text-text sm:hidden"
+          >
+            <BriefcaseBusiness aria-hidden="true" className="size-5" />
           </Link>
           <Link
             href={RUTA_GUIA}

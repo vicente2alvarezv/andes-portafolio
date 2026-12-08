@@ -106,3 +106,50 @@ la caída. Cumbre no sabía cuándo compró.
   porque el teclado `numeric` del iPhone no tiene coma.
 - El gráfico de las dos mezclas dice "Si hubieras puesto tus $X el …": es un ejercicio con el pasado,
   no lo que ganó o perdió la persona. Cada tarjeta diaria marca su precio de compra.
+
+## P10. La portada muestra el caso real como dos gráficos: antes y después (2026-12-07)
+
+La persona pidió que la portada se entendiera de un vistazo: en vez de barras "17% → 25%", los dos
+gráficos lado a lado y cuánto rindió cada uno.
+
+- La tarjeta de la portada (`AntesDespues`) muestra $1.000.000 en las seis empresas del ejemplo (P3),
+  repartido en partes iguales ("Antes") y optimizado ("Después"), día a día durante el último año, con
+  el valor final, el cambio, el riesgo propio y la peor caída de cada uno.
+- El reparto optimizado es el de la prueba fuera de muestra: se calcula solo con los datos hasta hace
+  un año (`probarUltimoAño`, que ahora devuelve esos `pesos`) y no se toca después. Usar el reparto de
+  hoy hacia atrás se vería mejor de lo que fue: sería trampa.
+- Se compra el primer día después del corte y se mantiene (`calcularRecorrido` en
+  `src/lib/calculos/recorrido.ts`, sobre `velasPortafolio`). El servidor pide las velas solo de esas
+  seis acciones: es un ejemplo público, no el portafolio de nadie (`obtenerPaqueteVelas(soloEstas)`).
+- La frase de resultado es honesta en las dos direcciones: si el optimizado rindió menos, dice cuánto
+  menos; el riesgo propio se menciona solo si bajó medio punto o más. Al lado se dice que Cumbre no busca
+  ganarle al mercado y que lo pasado no asegura lo que viene (regla 2). Con los datos del 7 dic 2026
+  rindieron casi igual (+15,6% y +14,9%).
+- La sección del ejemplo pasó a tres pasos (cuánto a cada una, qué pasó después en un gráfico grande
+  que se recorre, el riesgo medido). La tabla muestra el reparto de hace un año y el de hoy, para que
+  no se confundan.
+- Sin velas, la portada vuelve a la vista anterior (barras y prueba semanal).
+
+## P11. "Hoy, en vivo" en Mi portafolio, ampliable a pantalla completa (2026-12-07)
+
+La persona pidió algo como TradingView: que los valores se muevan y que el portafolio de hoy y el
+optimizado se vean grandes al apretar.
+
+- No hay precios segundo a segundo gratis: Yahoo llega con unos 20 minutos de retraso y Andes renueva
+  cada 2 o 3 minutos con la bolsa abierta (`refresco` en su `definiciones.ts`). Un precio por segundo
+  necesitaría un proveedor pagado (regla 3). Lo que sí se hace: se pregunta cada 30 segundos
+  (`/api/cotizaciones`, guardado 30 s en el servidor), el reloj de "consultado hace 12 s" corre cada
+  segundo, y cada cifra se enciende en verde o rojo cuando llega un precio nuevo. Nunca se dibuja un
+  punto que no llegó.
+- `/api/cotizaciones` manda todas las acciones, como `/api/velas` (regla 4 y P7). Las fotos del día
+  se guardan solo con las acciones del portafolio, en `localStorage` (`cumbre:en-vivo`), para que el
+  gráfico de hoy no parta de cero al volver.
+- Los dos parten del mismo monto al cierre anterior: lo de la persona son sus acciones (fijadas con
+  los precios de la primera respuesta) y el optimizado es ese mismo monto repartido con los pesos
+  optimizados (`serieEnVivo` en `src/lib/calculos/en-vivo.ts`).
+- "Ampliar" abre un `<dialog>` a pantalla completa (Esc o la X lo cierran) con Hoy, 1M, 3M, 6M y 1A,
+  el gráfico grande y la lista de acciones con su precio y variación de hoy.
+- El indicador dice "En vivo" solo si el último precio tiene menos de 45 minutos; si no, "Bolsa sin
+  movimiento", con la hora del último precio.
+- Pendiente: un gráfico de hoy completo desde la apertura necesita precios intradía. Habría que
+  pedirle a Andes una ruta con todas las acciones cada 5 minutos (ver PLAN.md).

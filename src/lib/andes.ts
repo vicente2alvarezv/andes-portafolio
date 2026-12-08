@@ -73,6 +73,20 @@ async function pedir<T>(ruta: string, esquema: z.ZodType<T>): Promise<T> {
 export async function obtenerAcciones(): Promise<Acciones> {
   "use cache: remote";
   cacheLife({ stale: 60, revalidate: 180, expire: 3600 });
+  return pedirAcciones();
+}
+
+/**
+ * Lo mismo, guardado menos rato: para el panel en vivo (P11). Andes renueva sus precios cada 2 o 3
+ * minutos con la bolsa abierta; preguntando cada 30 s, un precio nuevo se ve apenas llega.
+ */
+export async function obtenerAccionesAlMinuto(): Promise<Acciones> {
+  "use cache: remote";
+  cacheLife({ stale: 15, revalidate: 30, expire: 600 });
+  return pedirAcciones();
+}
+
+async function pedirAcciones(): Promise<Acciones> {
   const grupos = await Promise.all(
     MERCADO_IDS.map((m) => pedir(`/api/cotizaciones?mercado=${m}&periodo=1D`, esquemaCotizaciones)),
   );
@@ -156,9 +170,13 @@ async function enTandas<T, R>(
  * Velas del último año de todas las acciones y el dólar, en un solo paquete. Se mandan todas (no
  * solo las del portafolio) para que el servidor no sepa qué eligió cada persona (regla 4 y P7).
  * Una acción que no responde queda fuera; si no responde el dólar, falla todo.
+ *
+ * `soloEstas` arma un paquete chico para algo público (el ejemplo de la portada), nunca para el
+ * portafolio de una persona.
  */
-export async function obtenerPaqueteVelas(): Promise<PaqueteVelas> {
-  const { acciones } = await obtenerAcciones();
+export async function obtenerPaqueteVelas(soloEstas?: readonly string[]): Promise<PaqueteVelas> {
+  const todas = (await obtenerAcciones()).acciones;
+  const acciones = soloEstas ? todas.filter((a) => soloEstas.includes(a.clave)) : todas;
   const [dolar, ...series] = await enTandas([null, ...acciones], PEDIDOS_A_LA_VEZ, (a) =>
     obtenerVelas(
       a === null ? "serie=usdclp" : `mercado=${a.mercado}&accion=${encodeURIComponent(a.ticker)}`,

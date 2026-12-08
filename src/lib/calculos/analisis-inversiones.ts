@@ -137,6 +137,8 @@ export interface Prueba {
   actual: number[];
   optimizado: number[];
   medidas: { actual: Medidas; optimizado: Medidas };
+  /** Los pesos elegidos con los datos hasta el corte: los que se mantienen en la prueba. */
+  pesos: number[];
 }
 
 /**
@@ -157,6 +159,7 @@ export function probarUltimoAño(c: Cartera, objetivo: Objetivo): Prueba | null 
     actual: acumular(c.actual),
     optimizado: acumular(pesos),
     medidas: { actual: medir(c, c.actual, corte), optimizado: medir(c, pesos, corte) },
+    pesos,
   };
 }
 

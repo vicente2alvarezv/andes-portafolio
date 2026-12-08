@@ -2,12 +2,14 @@ import { ArrowRight, ArrowUpRight, Lock, Scale, ShieldOff } from "lucide-react";
 import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
+import { AntesDespues } from "@/components/portada/AntesDespues";
 import { CurvaRiesgo } from "@/components/portada/CurvaRiesgo";
 import { EjemploCompleto, VistaPrevia } from "@/components/portada/Ejemplo";
 import { RUTA_GUIA } from "@/config/mercados";
 import { ANDES_PUBLICO } from "@/config/site";
+import type { Recorrido } from "@/lib/calculos/recorrido";
 import { formatearFecha } from "@/lib/format";
-import { intentarPortada } from "@/lib/portada";
+import { intentarPortada, intentarRecorrido } from "@/lib/portada";
 import { cn } from "@/lib/utils";
 
 const CONTENEDOR = "mx-auto w-full max-w-6xl px-4 md:px-6";
@@ -16,11 +18,20 @@ const BOTON =
 
 async function Datos({
   children,
+  conRecorrido = false,
 }: {
-  children: (portada: NonNullable<Awaited<ReturnType<typeof intentarPortada>>>) => ReactNode;
+  children: (
+    portada: NonNullable<Awaited<ReturnType<typeof intentarPortada>>>,
+    recorrido: Recorrido | null,
+  ) => ReactNode;
+  /** Además, el ejemplo día a día (precios diarios de las seis empresas). */
+  conRecorrido?: boolean;
 }) {
   await io();
-  const portada = await intentarPortada();
+  const [portada, recorrido] = await Promise.all([
+    intentarPortada(),
+    conRecorrido ? intentarRecorrido() : null,
+  ]);
   if (!portada) {
     return (
       <p className="rounded-xl border border-border bg-surface p-5 text-base text-text-muted">
@@ -29,7 +40,7 @@ async function Datos({
       </p>
     );
   }
-  return children(portada);
+  return children(portada, recorrido);
 }
 
 const Esqueleto = ({ alto }: { alto: string }) => (
@@ -154,8 +165,17 @@ export default function Inicio() {
               </Link>
             </div>
           </div>
-          <Suspense fallback={<Esqueleto alto="h-[26rem]" />}>
-            <Datos>{(p) => p.ejemplo && <VistaPrevia ejemplo={p.ejemplo} />}</Datos>
+          <Suspense fallback={<Esqueleto alto="h-[30rem]" />}>
+            <Datos conRecorrido>
+              {(p, recorrido) =>
+                p.ejemplo &&
+                (recorrido ? (
+                  <AntesDespues ejemplo={p.ejemplo} recorrido={recorrido} />
+                ) : (
+                  <VistaPrevia ejemplo={p.ejemplo} />
+                ))
+              }
+            </Datos>
           </Suspense>
         </div>
       </section>
@@ -207,11 +227,11 @@ export default function Inicio() {
         }
       >
         <Suspense fallback={<Esqueleto alto="h-[40rem]" />}>
-          <Datos>
-            {(p) =>
+          <Datos conRecorrido>
+            {(p, recorrido) =>
               p.ejemplo ? (
                 <>
-                  <EjemploCompleto ejemplo={p.ejemplo} />
+                  <EjemploCompleto ejemplo={p.ejemplo} recorrido={recorrido} />
                   <p className="mt-4 text-sm text-text-subtle">
                     Retornos semanales con dividendos, en pesos, hasta el{" "}
                     {formatearFecha(p.ejemplo.hasta)}. Fuente: Andes Screener (Yahoo Finance).

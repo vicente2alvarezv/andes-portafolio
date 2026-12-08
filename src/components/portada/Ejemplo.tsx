@@ -1,9 +1,10 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { GraficoPrueba } from "@/components/inversiones/GraficoPrueba";
 import { MERCADOS } from "@/config/mercados";
+import { MONTO_EJEMPLO, type Recorrido } from "@/lib/calculos/recorrido";
 import type { Ejemplo as DatosEjemplo } from "@/lib/ejemplo";
-import { formatearFecha, formatearPorcentaje } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { formatearFecha, formatearPorcentaje, formatearPrecio } from "@/lib/format";
+import { GraficoCaso } from "./GraficoCaso";
 
 /** Vista previa para la portada: el reparto propuesto, como se ve en la herramienta. */
 export function VistaPrevia({ ejemplo }: { ejemplo: DatosEjemplo }) {
@@ -109,87 +110,186 @@ function Medida({
   );
 }
 
-/** El ejemplo completo: proporciones, medidas y la prueba con el último año. */
-export function EjemploCompleto({ ejemplo }: { ejemplo: DatosEjemplo }) {
-  const { iguales, optimizado } = ejemplo.medidas;
+function Paso({
+  numero,
+  titulo,
+  texto,
+  children,
+}: {
+  numero: number;
+  titulo: string;
+  texto: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex flex-col gap-8">
-      <div className="overflow-hidden rounded-xl border border-border bg-surface">
-        <table className="w-full text-left text-base">
-          <caption className="sr-only">Proporción de cada empresa</caption>
-          <thead>
-            <tr className="border-b border-border text-sm text-text-muted">
-              <th scope="col" className="px-4 py-3 font-medium">
-                Empresa
-              </th>
-              <th scope="col" className="px-2 py-3 text-right font-medium">
-                Partes iguales
-              </th>
-              <th scope="col" className="w-2/5 px-4 py-3 font-medium">
-                Propuesta
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {ejemplo.empresas.map((e) => (
-              <tr key={e.clave} className="border-b border-border last:border-b-0">
-                <th scope="row" className="px-4 py-3 font-medium text-text">
-                  <span className="block truncate">{e.nombre}</span>
-                  <span className="block text-sm font-normal text-text-subtle">
-                    {MERCADOS[e.mercado].nombre}
-                  </span>
+    <section className="grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-10">
+      <header>
+        <span
+          aria-hidden="true"
+          className="flex size-9 items-center justify-center rounded-full border border-primary/50 bg-accent-soft titulo text-md text-primary"
+        >
+          {numero}
+        </span>
+        <h3 className="mt-3 titulo text-2xl text-text">
+          <span className="sr-only">Paso {numero}: </span>
+          {titulo}
+        </h3>
+        <div className="mt-2 text-md text-text-muted">{texto}</div>
+      </header>
+      <div className="min-w-0">{children}</div>
+    </section>
+  );
+}
+
+/** Ancho de barra: la mayor proporción del ejemplo llena la barra. */
+const anchoBarra = (v: number, mayor: number) => `${Math.max(2, (v / mayor) * 100)}%`;
+
+/**
+ * El ejemplo completo en tres pasos: cuánto a cada empresa, qué pasó después día a día y el riesgo
+ * medido. Sin precios diarios, el segundo paso usa la prueba semanal.
+ */
+export function EjemploCompleto({
+  ejemplo,
+  recorrido,
+}: {
+  ejemplo: DatosEjemplo;
+  recorrido: Recorrido | null;
+}) {
+  const { iguales, optimizado } = ejemplo.medidas;
+  const haceUnAño = ejemplo.prueba?.pesos ?? null;
+  const corte = recorrido?.desde ?? ejemplo.prueba?.fechas[0];
+  const mayor = Math.max(...(haceUnAño ?? [1]));
+  return (
+    <div className="flex flex-col gap-14 md:gap-16">
+      <Paso
+        numero={1}
+        titulo="Cuánto va a cada empresa"
+        texto={
+          <p>
+            Con partes iguales, cada una recibe lo mismo. El cálculo pone más en las que se mueven
+            menos por cuenta propia y menos en las que más.
+          </p>
+        }
+      >
+        <div className="overflow-hidden rounded-xl border border-border bg-surface">
+          <table className="w-full text-left text-base">
+            <caption className="sr-only">Proporción de cada empresa</caption>
+            <thead>
+              <tr className="border-b border-border align-bottom text-sm text-text-muted">
+                <th scope="col" className="px-3 py-3 font-medium md:px-4">
+                  Empresa
                 </th>
-                <td className="px-2 py-3 text-right text-text-muted tabular-nums">
-                  {formatearPorcentaje(e.iguales, 0)}
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-3">
-                    <span className="w-10 shrink-0 text-right font-semibold text-text tabular-nums">
-                      {formatearPorcentaje(e.optimizado, 0)}
+                <th scope="col" className="px-2 py-3 text-right font-medium">
+                  Iguales
+                </th>
+                {haceUnAño && (
+                  <th scope="col" className="px-2 py-3 text-right font-medium text-primary">
+                    Optimizado
+                    <span className="block text-xs font-normal text-text-subtle">
+                      {corte ? `al ${formatearFecha(corte)}` : "hace un año"}
                     </span>
-                    <span aria-hidden="true" className="h-2 flex-1 rounded-full bg-surface-3">
-                      <span
-                        className={cn(
-                          "block h-full rounded-full",
-                          e.optimizado >= e.iguales ? "bg-primary" : "bg-primary/55",
-                        )}
-                        style={{ width: `${Math.min(100, e.optimizado * 250)}%` }}
-                      />
-                    </span>
-                  </div>
-                </td>
+                  </th>
+                )}
+                <th scope="col" className="px-3 py-3 text-right font-medium md:px-4">
+                  Optimizado
+                  <span className="block text-xs font-normal text-text-subtle">hoy</span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="grid gap-3 md:grid-cols-3">
-        <Medida
-          etiqueta="Riesgo propio"
-          detalle="Lo que se mueve por cosas de cada empresa. Es lo que el cálculo busca bajar."
-          iguales={iguales.propio}
-          optimizado={optimizado.propio}
-        />
-        <Medida
-          etiqueta="Variación al año"
-          detalle="Cuánto sube y baja en total, incluido el mercado, que no se puede evitar."
-          iguales={iguales.variacion}
-          optimizado={optimizado.variacion}
-        />
-        <Medida
-          etiqueta="Peor caída"
-          detalle={`La mayor baja desde un máximo, entre el ${formatearFecha(ejemplo.desde)} y el ${formatearFecha(ejemplo.hasta)}.`}
-          iguales={iguales.peorCaida}
-          optimizado={optimizado.peorCaida}
-        />
-      </div>
-
-      {ejemplo.prueba && (
-        <div className="rounded-xl border border-border bg-surface p-4 md:p-6">
-          <GraficoPrueba prueba={ejemplo.prueba} base="Partes iguales" />
+            </thead>
+            <tbody>
+              {ejemplo.empresas.map((e, i) => (
+                <tr key={e.clave} className="border-b border-border last:border-b-0">
+                  <th scope="row" className="px-3 py-3 font-medium text-text md:px-4">
+                    <span className="block truncate">{e.nombre}</span>
+                    <span className="block text-sm font-normal text-text-subtle">
+                      {MERCADOS[e.mercado].nombre}
+                    </span>
+                  </th>
+                  <td className="px-2 py-3 text-right text-text-muted tabular-nums">
+                    {formatearPorcentaje(e.iguales, 0)}
+                  </td>
+                  {haceUnAño && (
+                    <td className="px-2 py-3 text-right tabular-nums">
+                      <span className="font-semibold text-text">
+                        {formatearPorcentaje(haceUnAño[i]!, 0)}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="mt-1.5 ml-auto block h-1.5 w-16 rounded-full bg-surface-3 md:w-24"
+                      >
+                        <span
+                          className="ml-auto block h-full rounded-full bg-primary"
+                          style={{ width: anchoBarra(haceUnAño[i]!, mayor) }}
+                        />
+                      </span>
+                    </td>
+                  )}
+                  <td className="px-3 py-3 text-right text-text-muted tabular-nums md:px-4">
+                    {formatearPorcentaje(e.optimizado, 0)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      )}
+        {haceUnAño && (
+          <p className="mt-3 text-sm text-text-subtle">
+            El paso 2 usa el reparto de hace un año, calculado solo con lo que se sabía entonces.
+            Con los datos de hoy, el cálculo cambia un poco las proporciones.
+          </p>
+        )}
+      </Paso>
+
+      <Paso
+        numero={2}
+        titulo="Qué pasó después"
+        texto={
+          <p>
+            {formatearPrecio(MONTO_EJEMPLO, "CLP", 0)} repartidos de cada forma y sin tocarlos. Pasa
+            el dedo o el mouse por el gráfico para ver cualquier día.
+          </p>
+        }
+      >
+        <div className="rounded-xl border border-border bg-surface p-4 md:p-6">
+          {recorrido ? (
+            <GraficoCaso recorrido={recorrido} />
+          ) : (
+            ejemplo.prueba && <GraficoPrueba prueba={ejemplo.prueba} base="Partes iguales" />
+          )}
+        </div>
+      </Paso>
+
+      <Paso
+        numero={3}
+        titulo="El riesgo, medido"
+        texto={
+          <p>
+            Lo que el cálculo busca bajar es el riesgo propio. Cuánto se gana o se pierde depende
+            sobre todo de cómo le va a la bolsa.
+          </p>
+        }
+      >
+        <div className="grid gap-3 md:grid-cols-3">
+          <Medida
+            etiqueta="Riesgo propio"
+            detalle="Lo que se mueve por cosas de cada empresa. Es lo que el cálculo busca bajar."
+            iguales={iguales.propio}
+            optimizado={optimizado.propio}
+          />
+          <Medida
+            etiqueta="Variación al año"
+            detalle="Cuánto sube y baja en total, incluido el mercado, que no se puede evitar."
+            iguales={iguales.variacion}
+            optimizado={optimizado.variacion}
+          />
+          <Medida
+            etiqueta="Peor caída"
+            detalle={`La mayor baja desde un máximo, entre el ${formatearFecha(ejemplo.desde)} y el ${formatearFecha(ejemplo.hasta)}.`}
+            iguales={iguales.peorCaida}
+            optimizado={optimizado.peorCaida}
+          />
+        </div>
+      </Paso>
     </div>
   );
 }

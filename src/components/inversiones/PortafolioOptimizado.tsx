@@ -26,6 +26,7 @@ import {
 import { cn } from "@/lib/utils";
 import { GraficoMezclas } from "./GraficoMezclas";
 import { GraficoPrueba } from "./GraficoPrueba";
+import { PanelEnVivo } from "./PanelEnVivo";
 import type { EstadoVelas } from "./useVelas";
 
 const OBJETIVOS: Record<Objetivo, { nombre: string; texto: string }> = {
@@ -286,16 +287,27 @@ export function PortafolioOptimizado({
             </button>
           )}
         </div>
-        <GraficoMezclas
-          velas={velas}
-          claves={cartera.claves}
-          mezclas={[
-            { nombre: base, pesos: cartera.actual, clase: "bg-neutral" },
-            { nombre: "Optimizado", pesos, clase: "bg-primary" },
-          ]}
-          total={total}
-          nombreDe={nombreDe}
-        />
+        <div className="flex min-w-0 flex-col gap-6">
+          <PanelEnVivo
+            claves={cartera.claves}
+            actual={cartera.actual}
+            optimizado={pesos}
+            total={total}
+            base={base}
+            nombreDe={nombreDe}
+            velas={velas}
+          />
+          <GraficoMezclas
+            velas={velas}
+            claves={cartera.claves}
+            mezclas={[
+              { nombre: base, pesos: cartera.actual, clase: "bg-neutral" },
+              { nombre: "Optimizado", pesos, clase: "bg-primary" },
+            ]}
+            total={total}
+            nombreDe={nombreDe}
+          />
+        </div>
       </div>
 
       <div className="mt-8 border-t border-border pt-6">

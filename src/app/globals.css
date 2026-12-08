@@ -193,6 +193,37 @@
   animation: desde-iguales 900ms var(--ease-suave) both;
 }
 
+/* Líneas que se dibujan de izquierda a derecha al aparecer (gráficos de la portada). */
+@keyframes revelar {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@utility animate-revelar {
+  animation: revelar 1600ms var(--ease-suave) 200ms both;
+}
+
+/* Un precio que acaba de llegar: el fondo se enciende en verde o rojo y se apaga (panel en vivo). */
+@keyframes destello-sube {
+  from {
+    background-color: var(--positive-soft);
+  }
+}
+@keyframes destello-baja {
+  from {
+    background-color: var(--negative-soft);
+  }
+}
+@utility animate-destello-sube {
+  animation: destello-sube 1400ms ease-out;
+}
+@utility animate-destello-baja {
+  animation: destello-baja 1400ms ease-out;
+}
+
 /* Patrón de puntos para las secciones que aún no tienen datos. */
 @utility fondo-puntos {
   background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);

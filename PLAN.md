@@ -51,3 +51,7 @@ cada bolsa: partes iguales frente a lo que propone el optimizador.
 - En Andes Screener: el menú "Inversiones" pasa a ser un enlace a este sitio.
 - Traspasar portafolios guardados en Andes Screener.
 - Revisión legal de los textos antes de difundir.
+- Gráfico de hoy completo desde la apertura (P11): pedirle a Andes Screener (proyecto Screener) una
+  ruta intradía con todas las acciones, por ejemplo `GET /api/intradia?mercado=chile|internacional`
+  → `{ fechas: ISO[], filas: { ticker, precios: (number|null)[] }[] }` cada 5 minutos, guardada unos
+  minutos. Todas juntas, para no revelar qué mira cada persona.

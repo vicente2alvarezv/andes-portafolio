@@ -3,22 +3,29 @@ import { expect, test } from "@playwright/test";
 test("la portada explica el riesgo con datos reales", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("una caída no se lleve todo");
-  // El ejemplo trae seis empresas reales y sus porcentajes.
-  const vista = page.getByRole("figure");
+  // El caso real: seis empresas y los dos gráficos, antes y después, con su resultado.
+  const vista = page.getByRole("figure").first();
   await expect(vista.getByRole("listitem")).toHaveCount(6, { timeout: 30_000 });
-  // Antes y después en chico: partes iguales → optimizado.
+  await expect(vista).toContainText("Antes");
+  await expect(vista).toContainText("Después");
   await expect(vista).toContainText("Partes iguales");
-  await expect(vista.getByRole("listitem").first()).toContainText("pasa a");
+  await expect(vista).toContainText(/en el año/);
+  await expect(vista).toContainText(/no asegura lo que viene/);
 
   const deslizador = page.getByLabel("Cantidad de empresas");
-  const riesgo = page.locator("dd").first();
+  const riesgo = page.locator("#como-funciona dd").first();
   const conUna = await riesgo.textContent();
   await deslizador.fill("15");
   await expect(riesgo).not.toHaveText(conUna!);
   await page.getByRole("button", { name: "Estados Unidos" }).click();
   await expect(page.getByText(/acciones de la bolsa de EE.UU./)).toBeVisible();
 
-  await expect(page.getByRole("heading", { name: "¿Habría funcionado?" })).toBeVisible();
+  // El caso completo, en tres pasos, con el gráfico día a día que se recorre con las flechas.
+  await expect(page.getByRole("heading", { name: /Qué pasó después/ })).toBeVisible();
+  const grafico = page.getByRole("application", { name: /Valor diario de las dos mezclas/ });
+  await grafico.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator("#ejemplo").getByText("Diferencia")).toBeVisible();
   await expect(page.getByText(/No es una recomendación/).first()).toBeVisible();
 });
 

@@ -12,7 +12,11 @@ export const NOMBRE_INICIAL = "Mi portafolio";
 const NOMBRE_OPTIMIZADO = "Optimizado";
 export const LARGO_NOMBRE = 30;
 
-export type ClaveInversion = `${MercadoId}:${string}`;
+/** `chile:SQM-B`, `internacional:NVDA` o `fondo:8118` (un fondo mutuo chileno, por su RUN). */
+export type ClaveInversion = `${MercadoId}:${string}` | `fondo:${string}`;
+
+export const claveFondo = (run: string): ClaveInversion => `fondo:${run}`;
+export const esClaveFondo = (clave: string) => clave.startsWith("fondo:");
 
 /** Cómo anotó la persona cuánto tiene: un monto en pesos o un número de acciones. */
 export type Unidad = "pesos" | "acciones";
@@ -68,8 +72,11 @@ function validarInversiones(datos: unknown): Inversion[] {
   for (const d of datos as Record<string, unknown>[]) {
     if (typeof d?.clave !== "string") continue;
     const [mercado, ticker] = d.clave.split(":");
-    if (!esMercadoId(mercado) || !ticker) continue;
-    const clave = claveInversion(mercado, ticker);
+    if (!ticker) continue;
+    let clave: ClaveInversion;
+    if (esMercadoId(mercado)) clave = claveInversion(mercado, ticker);
+    else if (mercado === "fondo" && /^\d{1,6}$/.test(ticker)) clave = claveFondo(ticker);
+    else continue;
     if (porClave.has(clave)) continue;
     const inversion: Inversion = { clave, monto: positivo(d.monto) };
     if (d.unidad === "acciones") inversion.unidad = "acciones";

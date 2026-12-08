@@ -8,10 +8,12 @@ export function CampoBusqueda({
   texto,
   alCambiar,
   etiqueta,
+  ejemplo = "Busca: Nvidia, Copec…",
 }: {
   texto: string;
   alCambiar: (texto: string) => void;
   etiqueta: string;
+  ejemplo?: string;
 }) {
   const campo = useRef<HTMLInputElement>(null);
   return (
@@ -31,7 +33,7 @@ export function CampoBusqueda({
         spellCheck={false}
         value={texto}
         onChange={(e) => alCambiar(e.target.value)}
-        placeholder="Busca: Nvidia, Copec…"
+        placeholder={ejemplo}
         aria-label={etiqueta}
         className="h-13 w-full rounded-lg border border-border-strong bg-surface pr-12 pl-12 text-[16px] text-text placeholder:text-text-subtle focus-visible:outline-2 focus-visible:outline-primary"
       />

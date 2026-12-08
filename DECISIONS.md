@@ -153,3 +153,24 @@ optimizado se vean grandes al apretar.
   movimiento", con la hora del último precio.
 - Pendiente: un gráfico de hoy completo desde la apertura necesita precios intradía. Habría que
   pedirle a Andes una ruta con todas las acciones cada 5 minutos (ver PLAN.md).
+
+## P12. Fondos mutuos chilenos en el portafolio (2026-12-08)
+
+La persona pidió poder combinar en Cumbre los fondos mutuos que muestra Andes.
+
+- Datos: `GET /api/fondos/series` de Andes (D50), con todos los fondos juntos, como las acciones, para
+  que el servidor no sepa cuáles mira cada persona (regla 4). Cumbre lo valida con Zod, lo guarda un
+  día y lo entrega en `/api/fondos`. El navegador lo pide recién cuando la persona busca, tiene un fondo
+  o llega con `?agregar=fondo:RUN`.
+- Un fondo es una inversión más, con clave `fondo:RUN`. Su "precio" es el valor cuota; se anota en
+  pesos o en cuotas, con precio de compra opcional, como una acción.
+- Optimizador: sus retornos semanales (netos de costos) se suman a los de las acciones en las mismas
+  semanas, y los fondos en dólares se pasan a pesos. Andes da 53 semanas, así que con un fondo el
+  cálculo usa el último año y la prueba con datos no vistos (dos años) no se puede hacer: la página ya
+  lo dice. Un fondo no entra a la línea del mercado (CAPM), porque no tiene una sola bolsa.
+- Gráficos diarios: el valor cuota entra al paquete de velas solo con el cierre, así que se dibuja como
+  línea. En "Hoy, en vivo" un fondo no se mueve durante el día (tiene un valor al día).
+- Cada tarjeta de fondo muestra sus cinco mayores acciones según la última cartera en la CMF y enlaza a
+  su ficha en Andes, donde están los bonos, los depósitos y los otros fondos.
+- Nombres: el largo sin "Fondo mutuo" (`Banchile Selección Acciones Chilenas`), porque el corto de la
+  AAFM viene abreviado. El buscador acepta varias palabras en cualquier orden.

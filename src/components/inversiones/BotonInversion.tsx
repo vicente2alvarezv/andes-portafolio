@@ -1,22 +1,21 @@
 "use client";
 
 import { Check, Plus } from "lucide-react";
-import type { MercadoId } from "@/config/mercados";
-import { cambiarInversion, claveInversion, portafolioActivo } from "@/lib/inversiones";
+import { cambiarInversion, portafolioActivo, type ClaveInversion } from "@/lib/inversiones";
 import { cn } from "@/lib/utils";
 import { usePortafolios } from "./usePortafolios";
 
-/** Agrega o quita una acción del portafolio que se está usando. Con `largo` dice dónde. */
+/** Agrega o quita una acción o un fondo del portafolio que se está usando. Con `largo` dice dónde. */
 export function BotonInversion({
-  mercado,
-  ticker,
+  clave,
+  nombre,
   largo = false,
 }: {
-  mercado: MercadoId;
-  ticker: string;
+  clave: ClaveInversion;
+  /** Para lectores de pantalla: el ticker de la acción o el nombre del fondo. */
+  nombre: string;
   largo?: boolean;
 }) {
-  const clave = claveInversion(mercado, ticker);
   const portafolios = usePortafolios();
   const agregada =
     portafolios !== null &&
@@ -33,7 +32,7 @@ export function BotonInversion({
     <button
       type="button"
       aria-label={
-        largo ? undefined : `${ticker}: ${agregada ? "quitar de" : "agregar a"} tu portafolio`
+        largo ? undefined : `${nombre}: ${agregada ? "quitar de" : "agregar a"} tu portafolio`
       }
       onClick={() => cambiarInversion(clave)}
       className={cn(

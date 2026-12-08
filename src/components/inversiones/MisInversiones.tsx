@@ -3,11 +3,12 @@
 import { X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { EnlaceAccion } from "@/components/mercado/EnlaceAccion";
 import { claseVariacion, Variacion } from "@/components/mercado/Variacion";
-import { INVERSIONES, MERCADOS, RUTA_GUIA } from "@/config/mercados";
+import { INVERSIONES, RUTA_GUIA } from "@/config/mercados";
 import { cambioUltimaJornada } from "@/lib/calculos/analisis-inversiones";
+import { retornosConFondos, velasConFondos } from "@/lib/calculos/fondos";
 import {
   gananciaDesdeCompra,
   sumarGanancias,
@@ -17,8 +18,17 @@ import {
 import type { AccionInversion } from "@/lib/andes";
 import { formatearPorcentaje, formatearPrecio, formatearVariacion } from "@/lib/format";
 import {
+  detalleDe,
+  enDolares as vaEnDolares,
+  enlaceDe,
+  esFondo,
+  monedaDe,
+  type Instrumento,
+} from "@/lib/instrumentos";
+import {
   cambiarDetalle,
   cambiarInversion,
+  esClaveFondo,
   portafolioActivo,
   type Inversion,
   type Unidad,
@@ -31,6 +41,7 @@ import { BOTON_OPTIMIZAR } from "./estilos";
 import { GuiaPortafolio } from "./GuiaPortafolio";
 import { Optimizador } from "./Optimizador";
 import { SelectorPortafolio } from "./SelectorPortafolio";
+import { useFondos } from "./useFondos";
 import { usePortafolios } from "./usePortafolios";
 import { useRetornos } from "./useRetornos";
 import { useVelas } from "./useVelas";
@@ -40,7 +51,8 @@ export type { AccionInversion };
 
 export interface Elegida {
   inversion: Inversion;
-  accion: AccionInversion;
+  /** La acción o el fondo mutuo. */
+  accion: Instrumento;
   /** Cuánto vale hoy, en pesos; `null` si no anotó cuánto tiene. Es lo que pesa en la mezcla. */
   valor: number | null;
   /** Desde la compra; `null` sin precio de compra. */
@@ -90,7 +102,7 @@ function Resumen({ elegidas, dolar }: { elegidas: readonly Elegida[]; dolar: num
     elegidas.map(({ valor, accion }) => ({
       monto: valor,
       variacion: accion.variacion,
-      enDolares: accion.mercado === "internacional",
+      enDolares: vaEnDolares(accion),
     })),
     dolar,
   );
@@ -116,29 +128,45 @@ function Resumen({ elegidas, dolar }: { elegidas: readonly Elegida[]; dolar: num
   );
 }
 
-const OPCIONES_UNIDAD: { valor: Unidad; nombre: string; titulo: string }[] = [
+const opcionesUnidad = (fondo: boolean): { valor: Unidad; nombre: string; titulo: string }[] => [
   { valor: "pesos", nombre: "Pesos", titulo: "Anotar un monto en pesos" },
-  { valor: "acciones", nombre: "Acciones", titulo: "Anotar cuántas acciones tienes" },
+  {
+    valor: "acciones",
+    nombre: fondo ? "Cuotas" : "Acciones",
+    titulo: fondo ? "Anotar cuántas cuotas tienes" : "Anotar cuántas acciones tienes",
+  },
 ];
 
 function Fila({ accion, inversion, valor, ganancia, total }: Elegida & { total: number }) {
   const { clave, monto } = inversion;
   const unidad = inversion.unidad ?? "pesos";
-  const moneda = MERCADOS[accion.mercado].moneda;
+  const moneda = monedaDe(accion);
   const enDolares = moneda === "USD";
   const nombre = accion.nombreCorto;
+  const fondo = esFondo(accion);
+  const porUnidad = fondo ? "cuota" : "acción";
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 border-b border-border py-2.5 last:border-b-0 md:gap-x-6">
-      <EnlaceAccion
-        ticker={accion.ticker}
-        simbolo={accion.simbolo}
-        className="flex min-h-11 flex-col justify-center hover:no-underline"
-      >
-        <span className="truncate text-md font-semibold text-text">{nombre}</span>
-        <span className="truncate text-xs text-text-muted">
-          {accion.ticker} · {MERCADOS[accion.mercado].nombre}
-        </span>
-      </EnlaceAccion>
+      {fondo ? (
+        <a
+          href={enlaceDe(accion)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex min-h-11 min-w-0 flex-col justify-center"
+        >
+          <span className="truncate text-md font-semibold text-text">{nombre}</span>
+          <span className="truncate text-xs text-text-muted">{detalleDe(accion)}</span>
+        </a>
+      ) : (
+        <EnlaceAccion
+          ticker={accion.ticker}
+          simbolo={accion.simbolo}
+          className="flex min-h-11 min-w-0 flex-col justify-center hover:no-underline"
+        >
+          <span className="truncate text-md font-semibold text-text">{nombre}</span>
+          <span className="truncate text-xs text-text-muted">{detalleDe(accion)}</span>
+        </EnlaceAccion>
+      )}
       <span className="text-right">
         <span className="block text-sm font-medium text-text tabular-nums">
           {accion.precio === null ? "—" : formatearPrecio(accion.precio, moneda)}
@@ -162,7 +190,7 @@ function Fila({ accion, inversion, valor, ganancia, total }: Elegida & { total: 
         <div className="flex min-w-0 items-center gap-2">
           <Opciones
             etiqueta={`Cómo anotas cuánto tienes en ${nombre}`}
-            opciones={OPCIONES_UNIDAD}
+            opciones={opcionesUnidad(fondo)}
             valor={unidad}
             alCambiar={(u) => cambiarDetalle(clave, { unidad: u })}
             className="shrink-0"
@@ -184,8 +212,8 @@ function Fila({ accion, inversion, valor, ganancia, total }: Elegida & { total: 
             <CampoNumero
               key="acciones"
               decimales={6}
-              placeholder="N° de acciones"
-              aria-label={`Cuántas acciones tienes de ${nombre}`}
+              placeholder={fondo ? "N° de cuotas" : "N° de acciones"}
+              aria-label={`Cuántas ${fondo ? "cuotas" : "acciones"} tienes de ${nombre}`}
               valor={inversion.cantidad ?? null}
               alCambiar={(c) => cambiarDetalle(clave, { cantidad: c })}
             />
@@ -196,7 +224,7 @@ function Fila({ accion, inversion, valor, ganancia, total }: Elegida & { total: 
           <CampoNumero
             decimales={enDolares ? 4 : 2}
             placeholder="Precio (opcional)"
-            aria-label={`Precio al que compraste ${nombre}, en ${enDolares ? "dólares" : "pesos"} por acción`}
+            aria-label={`Precio al que compraste ${nombre}, en ${enDolares ? "dólares" : "pesos"} por ${porUnidad}`}
             valor={inversion.precioCompra ?? null}
             alCambiar={(p) => cambiarDetalle(clave, { precioCompra: p })}
           />
@@ -233,22 +261,59 @@ export function MisInversiones({
   valorDolar: number | null;
 }) {
   const portafolios = usePortafolios();
-  const retornos = useRetornos();
+  const retornosAcciones = useRetornos();
+  const clavesFondo = (portafolios ? portafolioActivo(portafolios).inversiones : [])
+    .map((i) => i.clave)
+    .filter(esClaveFondo);
+  const fondosDelPortafolio = clavesFondo.join(",");
   // Los precios diarios pesan más: se piden recién cuando hay alguna acción que mostrar.
-  const velas = useVelas(
+  const velasAcciones = useVelas(
     portafolios !== null && portafolioActivo(portafolios).inversiones.length > 0,
   );
   const parametros = useSearchParams();
   const guiaAbierta = parametros.has("guia");
-  // Andes Screener manda aquí con `?agregar=chile:SQM-B` desde la ficha de una acción.
+  // Andes Screener manda aquí con `?agregar=chile:SQM-B` (o `fondo:8118`) desde una ficha.
   const agregar = parametros.get("agregar");
+  // Los fondos se piden recién cuando la persona busca, tiene uno o llega a agregar uno.
+  const [buscando, setBuscando] = useState(false);
+  const fondos = useFondos(
+    buscando || fondosDelPortafolio !== "" || (agregar?.startsWith("fondo:") ?? false),
+  );
+  const instrumentos = useMemo<Instrumento[]>(
+    () => [...acciones, ...fondos.lista],
+    [acciones, fondos.lista],
+  );
   useEffect(() => {
     if (!agregar || portafolios === null) return;
+    // Un fondo espera a que lleguen los fondos para saber si existe.
+    if (agregar.startsWith("fondo:") && fondos.datos === "cargando") return;
     const yaEsta = portafolioActivo(portafolios).inversiones.some((i) => i.clave === agregar);
-    const accion = acciones.find((a) => a.clave === agregar);
-    if (accion && !yaEsta) cambiarInversion(accion.clave);
+    const elegido = instrumentos.find((a) => a.clave === agregar);
+    if (elegido && !yaEsta) cambiarInversion(elegido.clave);
     window.history.replaceState(null, "", INVERSIONES.ruta);
-  }, [agregar, acciones, portafolios]);
+  }, [agregar, instrumentos, portafolios, fondos.datos]);
+
+  // Los fondos del portafolio entran al cálculo y a los gráficos como una acción más.
+  const retornos = useMemo(() => {
+    const { datos } = retornosAcciones;
+    if (fondosDelPortafolio === "" || typeof datos === "string") return retornosAcciones;
+    if (fondos.datos === "cargando") return { ...retornosAcciones, datos: "cargando" as const };
+    if (fondos.datos === "error") return retornosAcciones;
+    return {
+      ...retornosAcciones,
+      datos: retornosConFondos(datos, fondos.datos, fondosDelPortafolio.split(",")),
+    };
+  }, [retornosAcciones, fondos.datos, fondosDelPortafolio]);
+  const velas = useMemo(() => {
+    const { datos } = velasAcciones;
+    if (fondosDelPortafolio === "" || typeof datos === "string") return velasAcciones;
+    if (fondos.datos === "cargando") return { ...velasAcciones, datos: "cargando" as const };
+    if (fondos.datos === "error") return velasAcciones;
+    return {
+      ...velasAcciones,
+      datos: velasConFondos(datos, fondos.datos, fondosDelPortafolio.split(",")),
+    };
+  }, [velasAcciones, fondos.datos, fondosDelPortafolio]);
   if (portafolios === null) {
     return (
       <div
@@ -260,9 +325,9 @@ export function MisInversiones({
   }
   const activo = portafolioActivo(portafolios);
   const elegidas = activo.inversiones.flatMap((inversion): Elegida[] => {
-    const accion = acciones.find((a) => a.clave === inversion.clave);
+    const accion = instrumentos.find((a) => a.clave === inversion.clave);
     if (!accion) return [];
-    const hoy = { precio: accion.precio, enDolares: accion.mercado === "internacional" };
+    const hoy = { precio: accion.precio, enDolares: vaEnDolares(accion) };
     return [
       {
         inversion,
@@ -289,7 +354,12 @@ export function MisInversiones({
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-12">
         <Resumen elegidas={elegidas} dolar={dolar} />
         <div className="w-full max-w-2xl">
-          <Buscador key={activo.id} acciones={acciones} />
+          <Buscador
+            key={activo.id}
+            instrumentos={instrumentos}
+            fondos={typeof fondos.datos === "string" ? fondos.datos : "listos"}
+            alBuscar={() => setBuscando(true)}
+          />
         </div>
       </div>
       {elegidas.length > 0 && (
@@ -299,7 +369,7 @@ export function MisInversiones({
           elegidas={elegidas}
           retornos={retornos}
           velas={velas.datos}
-          graficos={<VelasAcciones elegidas={elegidas} velas={velas} />}
+          graficos={<VelasAcciones elegidas={elegidas} acciones={acciones} velas={velas} />}
         >
           <div>
             <h2 className="mb-2.5 text-md font-medium text-text">Cuánto tienes en cada una</h2>
@@ -310,12 +380,29 @@ export function MisInversiones({
               {elegidas.map((e) => (
                 <Fila key={e.inversion.clave} {...e} total={total} />
               ))}
+              {fondosDelPortafolio !== "" && fondos.datos === "cargando" && (
+                <li aria-busy="true" className="py-3 text-sm text-text-muted">
+                  Cargando tus fondos mutuos…
+                </li>
+              )}
+              {fondosDelPortafolio !== "" && fondos.datos === "error" && (
+                <li className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm text-text-muted">
+                  Los fondos mutuos no cargaron.
+                  <button
+                    type="button"
+                    onClick={fondos.reintentar}
+                    className="inline-flex h-11 items-center rounded-md border border-border-strong px-4 font-medium hover:bg-surface-2"
+                  >
+                    Reintentar
+                  </button>
+                </li>
+              )}
             </ul>
             <p className="mt-2 text-xs text-text-subtle">
               Todo es opcional: anota un monto o cuántas acciones tienes. Si pones el precio al que
               compraste, calculamos cuánto llevas desde ese día.
-              {elegidas.some((e) => e.ganancia && e.accion.mercado === "internacional") &&
-                " Las de EE.UU. se miden en dólares y se pasan a pesos con el dólar de hoy, porque no sabemos a qué dólar compraste."}
+              {elegidas.some((e) => e.ganancia && vaEnDolares(e.accion)) &&
+                " Las que van en dólares se miden en dólares y se pasan a pesos con el dólar de hoy, porque no sabemos a qué dólar compraste."}
             </p>
           </div>
         </Optimizador>

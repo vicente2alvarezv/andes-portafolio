@@ -61,6 +61,10 @@ guardado con `"use cache: remote"` + `cacheLife`. Rutas disponibles (sin clave):
   solo el cierre, nunca los inventes. `GET /api/velas?serie=usdclp&dias=365` da el dólar diario en pesos
   (para pasar a pesos las acciones de EE.UU.; su volumen es 0).
 - `GET /api/historia?mercado=chile&accion=TICKER` → cierres de 90 días (lo usa la ficha de Andes).
+- `GET /api/fondos/series` → todos los fondos mutuos chilenos (~425): `dias` y `valores` (valor cuota
+  diario del último año), `viernes` y `retornos` (53 semanas, netos de costos, alineadas con
+  `/api/retornos`), `moneda` y `cartera` (acciones que Andes cotiza, en % del fondo). Contrato en el
+  D50 de Andes y en el P12 de aquí. Clave en Cumbre: `fondo:RUN`.
 
 Las acciones nuevas (Anthropic `ANT`, SpaceX `SPCX`) tienen menos de un año de historia: el cálculo las
 deja fuera y lo dice.

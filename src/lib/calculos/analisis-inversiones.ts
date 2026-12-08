@@ -23,6 +23,8 @@ export interface RetornosSemanales {
   tasas: Record<MercadoId, number>;
   /** `null` = esa semana no hubo transacciones o la acción aún no existía. */
   acciones: Record<string, (number | null)[]>;
+  /** Claves que no son de EE.UU. pero van en dólares (fondos en dólares): se pasan a pesos. */
+  enDolares?: string[];
 }
 
 /** Menos de un año de datos no alcanza para medir riesgo. */
@@ -33,8 +35,16 @@ export interface Posicion {
   monto: number | null;
 }
 
-const mercadoDe = (clave: string): MercadoId =>
-  clave.startsWith("chile:") ? "chile" : "internacional";
+/** Bolsa de una acción; `null` para un fondo mutuo (no tiene una sola bolsa con la que compararlo). */
+const mercadoDe = (clave: string): MercadoId | null =>
+  clave.startsWith("chile:")
+    ? "chile"
+    : clave.startsWith("internacional:")
+      ? "internacional"
+      : null;
+
+const vaEnDolares = (clave: string, datos: RetornosSemanales) =>
+  mercadoDe(clave) === "internacional" || (datos.enDolares?.includes(clave) ?? false);
 
 /** Fecha del viernes de la semana `k` de una serie con `total` semanas. */
 const fechaDeSemana = (hasta: string, total: number, k: number) =>
@@ -82,9 +92,9 @@ export function prepararCartera(
     retornos: completas
       .slice(3)
       .map((serie, i) =>
-        mercadoDe(validas[i]!.clave) === "chile"
-          ? serie
-          : serie.map((r, k) => (1 + r) * (1 + dolar[k]!) - 1),
+        vaEnDolares(validas[i]!.clave, datos)
+          ? serie.map((r, k) => (1 + r) * (1 + dolar[k]!) - 1)
+          : serie,
       ),
     factores: completas.slice(0, 3),
     actual: validas.map((p) => (total > 0 ? (p.monto ?? 0) / total : 1 / validas.length)),

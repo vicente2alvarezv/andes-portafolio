@@ -22,8 +22,14 @@ export function buscarAcciones<T extends Buscable>(
     if (nombres.startsWith(buscado)) return 1;
     if (ticker.startsWith(buscado)) return 2;
     // Al inicio de una palabra: "chile" encuentra "Banco de Chile" y "google", "Alphabet (Google)".
-    if (nombres.split(/[^\p{L}\p{N}&]+/u).some((p) => p.startsWith(buscado))) return 3;
-    return nombres.includes(buscado) ? 4 : null;
+    const palabras = nombres.split(/[^\p{L}\p{N}&]+/u);
+    if (palabras.some((p) => p.startsWith(buscado))) return 3;
+    if (nombres.includes(buscado)) return 4;
+    // Varias palabras en cualquier orden: "acciones chile" encuentra "Chile Acciones".
+    const buscadas = buscado.split(/\s+/);
+    return buscadas.length > 1 && buscadas.every((b) => palabras.some((p) => p.startsWith(b)))
+      ? 5
+      : null;
   };
   return acciones
     .map((accion) => ({ accion, orden: puntaje(accion) }))

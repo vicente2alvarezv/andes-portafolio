@@ -4,7 +4,7 @@ test("crear un portafolio, optimizarlo y que siga ahí al volver", async ({ page
   await page.goto("/portafolio");
   await expect(page.getByRole("heading", { name: /Te ayudamos a repartir/ })).toBeVisible();
 
-  const buscador = page.getByLabel("Buscar una acción para agregarla");
+  const buscador = page.getByLabel("Buscar una acción o un fondo mutuo para agregarlo");
   for (const [texto, ticker] of [
     ["falabella", "FALABELLA"],
     ["nvidia", "NVDA"],
@@ -285,6 +285,63 @@ test("número de acciones, precio de compra con coma y ganancia desde la compra"
   await expect(
     apple.getByLabel("Precio al que compraste Apple, en dólares por acción"),
   ).toHaveValue("150,25");
+  const ancho = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(ancho).toBeLessThanOrEqual(page.viewportSize()!.width);
+});
+
+test("un fondo mutuo se busca, se agrega y entra al cálculo como una acción más", async ({
+  page,
+}) => {
+  await page.addInitScript((p) => {
+    if (!localStorage.getItem("andes:portafolios")) {
+      localStorage.setItem("andes:portafolios", JSON.stringify(p));
+    }
+  }, DOS_ACCIONES);
+  const pedidos: string[] = [];
+  page.on("request", (r) => pedidos.push(`${r.url()} ${r.postData() ?? ""}`));
+  await page.goto("/portafolio");
+
+  const buscador = page.getByLabel("Buscar una acción o un fondo mutuo para agregarlo");
+  await buscador.fill("it now ipsa");
+  await page
+    .getByRole("button", { name: "ETF It Now MSCI IPSA: agregar a tu portafolio" })
+    .click({ timeout: 60_000 });
+  await buscador.fill("");
+
+  const lista = page.getByRole("list", { name: "Acciones de Mi portafolio" });
+  const fila = lista.getByRole("listitem").filter({ hasText: "Fondo mutuo" });
+  await expect(fila).toContainText("ETF It Now MSCI IPSA");
+  await fila
+    .getByRole("group", { name: "Cómo anotas cuánto tienes en ETF It Now MSCI IPSA" })
+    .getByRole("button", { name: "Cuotas" })
+    .click();
+  await fila.getByLabel("Cuántas cuotas tienes de ETF It Now MSCI IPSA").pressSequentially("100,5");
+  await expect(fila.getByText(/^Vale \$/)).toBeVisible();
+
+  // Entra al antes y después con las dos acciones.
+  const comparacion = page.getByRole("region", { name: "Tu portafolio y optimizado" });
+  await expect(
+    comparacion.getByRole("list", { name: "Cuánto de cada acción" }).getByRole("listitem"),
+  ).toHaveCount(3, { timeout: 60_000 });
+
+  // Su gráfico diario dice qué tiene adentro y enlaza a la ficha en Andes.
+  const tarjeta = page
+    .getByRole("region", { name: "Tus acciones, día a día" })
+    .getByRole("article", { name: "ETF It Now MSCI IPSA" });
+  await expect(tarjeta).toContainText("Lo que tiene adentro", { timeout: 90_000 });
+  await expect(tarjeta.getByRole("link", { name: /Andes Screener/ })).toHaveAttribute(
+    "href",
+    /\/fondos\/9019$/,
+  );
+
+  // Los fondos llegan todos juntos: el servidor no sabe cuál eligió.
+  expect(pedidos.some((p) => p.includes("/api/fondos"))).toBe(true);
+  expect(pedidos.filter((p) => /9019|it%20now|it now/i.test(p))).toEqual([]);
+
+  // Desde Andes: ?agregar=fondo:RUN.
+  await page.goto("/portafolio?agregar=fondo:8289");
+  await expect(page).toHaveURL(/\/portafolio$/, { timeout: 60_000 });
+  await expect(lista.getByRole("listitem").filter({ hasText: "Acciones Chile" })).toBeVisible();
   const ancho = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(ancho).toBeLessThanOrEqual(page.viewportSize()!.width);
 });

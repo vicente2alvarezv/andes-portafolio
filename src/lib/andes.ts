@@ -107,6 +107,41 @@ async function pedirAcciones(): Promise<Acciones> {
   };
 }
 
+const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const esquemaFondos = z.object({
+  fuente: z.object({ nombre: z.string(), url: z.string() }),
+  hasta: fecha,
+  dias: z.array(fecha),
+  viernes: z.array(fecha),
+  fondos: z.array(
+    z.object({
+      run: z.string().regex(/^\d{1,6}$/),
+      nombre: z.string(),
+      nombreLargo: z.string().nullish(),
+      administradora: z.string().nullish(),
+      categoria: z.string().nullable(),
+      serie: z.string(),
+      moneda: z.enum(["CLP", "USD"]),
+      retornos: serie,
+      valores: serie,
+      cartera: z.array(z.object({ clave: z.string(), porcentaje: z.number() })),
+    }),
+  ),
+});
+
+export type PaqueteFondos = z.infer<typeof esquemaFondos>;
+
+/**
+ * Fondos mutuos chilenos (AAFM y CMF vía Andes): valor cuota del último año, retornos semanales y
+ * las acciones que tienen. Van todos juntos, como las acciones, para que el servidor no sepa cuáles
+ * mira cada persona (regla 4). Cambian una vez al día.
+ */
+export async function obtenerFondos(): Promise<PaqueteFondos> {
+  "use cache: remote";
+  cacheLife({ stale: 3600, revalidate: 6 * 3600, expire: 3 * 24 * 3600 });
+  return pedir("/api/fondos/series", esquemaFondos);
+}
+
 /** Retornos semanales de casi tres años: cambian una vez por semana. */
 export async function obtenerRetornos(): Promise<RetornosSemanales> {
   "use cache: remote";

@@ -133,6 +133,26 @@ describe("lista guardada en el navegador", () => {
   });
 });
 
+describe("buscador con varias palabras", () => {
+  it("encuentra todas las palabras en cualquier orden", () => {
+    const lista = [
+      {
+        ticker: "9019",
+        nombre: "Fondo Mutuo ETF It Now MSCI IPSA",
+        nombreCorto: "ETF It Now MSCI IPSA",
+      },
+      {
+        ticker: "8289",
+        nombre: "Fondo Mutuo Scotia Acciones Chile",
+        nombreCorto: "Acciones Chile",
+      },
+    ];
+    expect(buscarAcciones(lista, "it now ipsa").map((f) => f.ticker)).toEqual(["9019"]);
+    expect(buscarAcciones(lista, "chile acciones").map((f) => f.ticker)).toEqual(["8289"]);
+    expect(buscarAcciones(lista, "ipsa banco")).toEqual([]);
+  });
+});
+
 describe("buscador", () => {
   // Muestra de los nombres reales de Andes Screener (la lista completa vive allá).
   const todas = [

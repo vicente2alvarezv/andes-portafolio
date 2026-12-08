@@ -27,11 +27,19 @@ export interface Instantanea {
 const enDolares = (clave: string) => clave.startsWith("internacional:");
 const necesitaDolar = (claves: readonly string[]) => claves.some(enDolares);
 
+/**
+ * Un fondo mutuo tiene un solo valor cuota al día: durante la jornada no se mueve. Se cuenta con un
+ * precio fijo y sin variación, así pesa lo suyo sin inventar un movimiento.
+ */
+const FONDO_QUIETO: [number, number] = [1, 0];
+const precioDe = (c: Cotizaciones, clave: string) =>
+  c.precios[clave] ?? (clave.startsWith("fondo:") ? FONDO_QUIETO : undefined);
+
 /** Los precios de ahora de esas acciones; `null` si falta alguno. */
 export function instantanea(c: Cotizaciones, claves: readonly string[]): Instantanea | null {
   const precios: Record<string, number> = {};
   for (const clave of claves) {
-    const precio = c.precios[clave]?.[0];
+    const precio = precioDe(c, clave)?.[0];
     if (precio == null || !(precio > 0)) return null;
     precios[clave] = precio;
   }
@@ -44,7 +52,7 @@ export function instantanea(c: Cotizaciones, claves: readonly string[]): Instant
 export function cierreAnterior(c: Cotizaciones, claves: readonly string[]): Instantanea | null {
   const precios: Record<string, number> = {};
   for (const clave of claves) {
-    const [precio, variacion] = c.precios[clave] ?? [null, null];
+    const [precio, variacion] = precioDe(c, clave) ?? [null, null];
     if (precio == null || variacion == null || !(precio > 0)) return null;
     precios[clave] = precio / (1 + variacion);
   }

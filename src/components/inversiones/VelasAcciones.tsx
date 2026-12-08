@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Variacion } from "@/components/mercado/Variacion";
-import { MERCADOS } from "@/config/mercados";
 import {
   inicioPeriodo,
   NOMBRE_PERIODO,
@@ -13,7 +12,10 @@ import {
   type Periodo,
   type Vela,
 } from "@/lib/calculos/velas";
-import { formatearNumero, formatearPrecio } from "@/lib/format";
+import type { AccionInversion } from "@/lib/andes";
+import type { FondoInversion } from "@/lib/calculos/fondos";
+import { formatearNumero, formatearPorcentaje, formatearPrecio } from "@/lib/format";
+import { detalleDe, enlaceDe, esFondo, monedaDe } from "@/lib/instrumentos";
 import { fechaCorta, GraficoVelas, rangoDeVelas, type TipoGrafico } from "./GraficoVelas";
 import type { Elegida } from "./MisInversiones";
 import { Opciones } from "./Opciones";
@@ -45,20 +47,79 @@ function rangoConCompra(velas: readonly Vela[], compra: number | null): [number,
   return [Math.min(minimo, compra), Math.max(maximo, compra)];
 }
 
+/** Las acciones que tiene un fondo (según su última cartera en la CMF) y el enlace a su ficha. */
+function Adentro({
+  fondo,
+  nombreDe,
+}: {
+  fondo: FondoInversion;
+  nombreDe: (clave: string) => string | null;
+}) {
+  const primeras = fondo.cartera.slice(0, 5);
+  const enAcciones = fondo.cartera.reduce((s, c) => s + c.porcentaje, 0);
+  return (
+    <div className="mt-3 border-t border-border pt-3 text-sm">
+      {primeras.length > 0 ? (
+        <>
+          <p className="text-xs text-text-muted">
+            Lo que tiene adentro: {formatearPorcentaje(enAcciones / 100, 0)} en acciones que
+            conocemos. Las mayores:
+          </p>
+          <ul
+            className="mt-1.5 flex flex-col gap-1"
+            aria-label={`Acciones de ${fondo.nombreCorto}`}
+          >
+            {primeras.map((c) => (
+              <li key={c.clave} className="flex items-center gap-2 tabular-nums">
+                <span className="min-w-0 flex-1 truncate text-text">
+                  {nombreDe(c.clave) ?? c.clave.split(":")[1]}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 rounded-full bg-primary/70"
+                  style={{ width: `${Math.min(100, c.porcentaje) * 0.8}px` }}
+                />
+                <span className="w-12 text-right text-text-muted">
+                  {formatearPorcentaje(c.porcentaje / 100, 1)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="text-xs text-text-muted">
+          No tiene acciones de las que cotizamos: invierte en bonos, depósitos u otros fondos.
+        </p>
+      )}
+      <a
+        href={enlaceDe(fondo)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-2 inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+      >
+        Ver todo lo que tiene, con bonos y otros fondos, en Andes Screener
+      </a>
+    </div>
+  );
+}
+
 function Tarjeta({
   elegida: { accion, inversion, ganancia },
   paquete,
   desde,
   tipo,
   periodo,
+  nombreDe,
 }: {
   elegida: Elegida;
   paquete: PaqueteVelas;
   desde: number;
   tipo: TipoGrafico;
   periodo: Periodo;
+  nombreDe: (clave: string) => string | null;
 }) {
-  const moneda = MERCADOS[accion.mercado].moneda;
+  const moneda = monedaDe(accion);
+  const fondo = esFondo(accion);
   const velas = velasDeAccion(paquete, accion.clave, desde);
   const resumen = resumirVelas(velas);
   const compra = inversion.precioCompra ?? null;
@@ -70,9 +131,7 @@ function Tarjeta({
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="truncate text-md font-semibold text-text">{accion.nombreCorto}</h3>
-          <p className="truncate text-xs text-text-muted">
-            {accion.ticker} · {MERCADOS[accion.mercado].nombre}
-          </p>
+          <p className="truncate text-xs text-text-muted">{detalleDe(accion)}</p>
         </div>
         {resumen && (
           <p className="shrink-0 text-right tabular-nums">
@@ -108,14 +167,20 @@ function Tarjeta({
             }
             formatear={(v) => formatearPrecio(v, moneda, decimalesDe(v))}
             formatearEje={(v) => formatearNumero(v, decimalesDe(v))}
-            etiqueta={`${tipo === "velas" ? "Velas" : "Barras"} diarias de ${accion.nombreCorto} desde el ${fechaCorta(velas[0]!.fecha)}`}
+            etiqueta={
+              fondo
+                ? `Valor cuota diario de ${accion.nombreCorto} desde el ${fechaCorta(velas[0]!.fecha)}`
+                : `${tipo === "velas" ? "Velas" : "Barras"} diarias de ${accion.nombreCorto} desde el ${fechaCorta(velas[0]!.fecha)}`
+            }
           />
         </div>
       ) : (
         <p className="mt-4 text-sm text-text-muted">
-          Andes Screener no tiene precios diarios de esta acción en este periodo.
+          Andes Screener no tiene precios diarios {fondo ? "de este fondo" : "de esta acción"} en
+          este periodo.
         </p>
       )}
+      {esFondo(accion) && <Adentro fondo={accion} nombreDe={nombreDe} />}
     </article>
   );
 }
@@ -123,11 +188,15 @@ function Tarjeta({
 /** Un gráfico diario por acción, con los mismos controles para todos (small multiples). */
 export function VelasAcciones({
   elegidas,
+  acciones,
   velas: { datos, reintentar },
 }: {
   elegidas: readonly Elegida[];
+  /** Para poner nombre a las acciones que tiene cada fondo. */
+  acciones: readonly AccionInversion[];
   velas: VelasDiarias;
 }) {
+  const nombreDe = (clave: string) => acciones.find((a) => a.clave === clave)?.nombreCorto ?? null;
   const [periodo, setPeriodo] = useState<Periodo>("3M");
   const [tipo, setTipo] = useState<TipoGrafico>("velas");
   return (
@@ -140,6 +209,8 @@ export function VelasAcciones({
           <p className="mt-1 text-sm text-text-muted">
             Apertura, máximo, mínimo y cierre de cada día, con dividendos. Abajo, cuántas acciones
             se transaron.
+            {elegidas.some((e) => esFondo(e.accion)) &&
+              " Los fondos mutuos tienen un solo valor al día (el valor cuota), ya descontados sus costos."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -192,6 +263,7 @@ export function VelasAcciones({
                 desde={inicioPeriodo(datos.fechas, periodo)}
                 tipo={tipo}
                 periodo={periodo}
+                nombreDe={nombreDe}
               />
             ))}
           </div>

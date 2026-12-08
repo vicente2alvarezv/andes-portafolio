@@ -2,20 +2,38 @@
 
 import { Search } from "lucide-react";
 import { useState } from "react";
-import { MERCADOS } from "@/config/mercados";
 import { buscarAcciones } from "@/lib/buscar-acciones";
+import { detalleDe, esFondo, type Instrumento } from "@/lib/instrumentos";
 import { BotonInversion } from "./BotonInversion";
 import { CampoBusqueda } from "./CampoBusqueda";
-import type { AccionInversion } from "./MisInversiones";
 
 /** Para quien no sabe qué escribir: un toque llena el buscador. */
 const SUGERENCIAS = ["NVDA", "AAPL", "SQM-B", "CHILE", "FALABELLA"];
 
-/** Lupa para encontrar acciones de los dos mercados y agregarlas a la lista. */
-export function Buscador({ acciones }: { acciones: readonly AccionInversion[] }) {
+/** Lupa para encontrar acciones de los dos mercados y fondos mutuos, y agregarlos a la lista. */
+export function Buscador({
+  instrumentos,
+  fondos,
+  alBuscar,
+}: {
+  instrumentos: readonly Instrumento[];
+  /** Estado de la lista de fondos: se pide al empezar a escribir. */
+  fondos: "listos" | "cargando" | "error";
+  alBuscar: () => void;
+}) {
   const [texto, setTexto] = useState("");
-  const resultados = buscarAcciones(acciones, texto);
-  const sugeridas = SUGERENCIAS.flatMap((t) => acciones.filter((a) => a.ticker === t));
+  const resultados = buscarAcciones(
+    instrumentos.map((i) => ({ ...i, ticker: esFondo(i) ? i.run : i.ticker })),
+    texto,
+  );
+  const sugeridas = SUGERENCIAS.flatMap((t) =>
+    instrumentos.filter((a) => !esFondo(a) && a.ticker === t),
+  );
+  const cambiar = (nuevo: string) => {
+    setTexto(nuevo);
+    if (nuevo.trim()) alBuscar();
+  };
+  const acciones = instrumentos.filter((i) => !esFondo(i)).length;
 
   return (
     <div
@@ -28,8 +46,9 @@ export function Buscador({ acciones }: { acciones: readonly AccionInversion[] })
       </p>
       <CampoBusqueda
         texto={texto}
-        alCambiar={setTexto}
-        etiqueta="Buscar una acción para agregarla"
+        alCambiar={cambiar}
+        etiqueta="Buscar una acción o un fondo mutuo para agregarlo"
+        ejemplo="Busca: Nvidia, Copec, un fondo…"
       />
       <p role="status" className="sr-only">
         {texto.trim() ? `${resultados.length} resultados` : ""}
@@ -41,12 +60,19 @@ export function Buscador({ acciones }: { acciones: readonly AccionInversion[] })
             <button
               key={a.clave}
               type="button"
-              onClick={() => setTexto(a.nombreCorto)}
+              onClick={() => cambiar(a.nombreCorto)}
               className="inline-flex h-11 items-center rounded-full border border-border-strong bg-surface px-3.5 font-medium text-text hover:bg-surface-2"
             >
               {a.nombreCorto}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => cambiar("acciones")}
+            className="inline-flex h-11 items-center rounded-full border border-border-strong bg-surface px-3.5 font-medium text-text hover:bg-surface-2"
+          >
+            Fondos mutuos
+          </button>
         </div>
       )}
       {texto.trim() !== "" &&
@@ -65,19 +91,26 @@ export function Buscador({ acciones }: { acciones: readonly AccionInversion[] })
                     {a.nombreCorto}
                   </span>
                   <span className="block truncate text-xs text-text-muted">
-                    {a.ticker} · {MERCADOS[a.mercado].nombre}
+                    {detalleDe(a)}
+                    {esFondo(a) && a.categoria && ` · ${a.categoria}`}
                   </span>
                 </span>
-                <BotonInversion mercado={a.mercado} ticker={a.ticker} />
+                <BotonInversion clave={a.clave} nombre={esFondo(a) ? a.nombreCorto : a.ticker} />
               </li>
             ))}
           </ul>
         ) : (
           <p className="px-1 py-2 text-sm text-text-muted">
-            No está en la lista. Por ahora hay {acciones.length} acciones: las del MSCI IPSA y las
-            mayores de Estados Unidos.
+            {fondos === "cargando"
+              ? "Buscando también entre los fondos mutuos…"
+              : `No está en la lista. Por ahora hay ${acciones} acciones (las del MSCI IPSA y las mayores de Estados Unidos)${fondos === "listos" ? " y los fondos mutuos chilenos" : ""}.`}
           </p>
         ))}
+      {texto.trim() !== "" && fondos === "error" && (
+        <p className="px-1 text-xs text-text-subtle">
+          Los fondos mutuos no cargaron: por ahora solo aparecen acciones.
+        </p>
+      )}
     </div>
   );
 }

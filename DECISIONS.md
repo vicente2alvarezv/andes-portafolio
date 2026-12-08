@@ -135,8 +135,10 @@ gráficos lado a lado y cuánto rindió cada uno.
 La persona pidió algo como TradingView: que los valores se muevan y que el portafolio de hoy y el
 optimizado se vean grandes al apretar.
 
-- No hay precios segundo a segundo gratis: Yahoo llega con unos 20 minutos de retraso y Andes renueva
-  cada 2 o 3 minutos con la bolsa abierta (`refresco` en su `definiciones.ts`). Un precio por segundo
+- No hay precios segundo a segundo gratis: Yahoo llega con unos 20 minutos de retraso en Chile y
+  Andes renueva cada 2 o 3 minutos con la bolsa abierta (`refresco` en su `definiciones.ts`). Desde
+  el 2026-12-08 el panel pide `fresco=1` a Andes: con la bolsa abierta renueva cada 15 s EE.UU. (Yahoo
+  lo da casi al instante) y cada 30 s Chile; con la bolsa cerrada o si Yahoo falla, lo normal. Un precio por segundo
   necesitaría un proveedor pagado (regla 3). Lo que sí se hace: se pregunta cada segundo con la
   bolsa en movimiento y cada 30 s sin movimiento (`pausaSegundos` en `useEnVivo.ts`; la persona lo
   pidió el 2026-12-08, antes era cada 30 s siempre). `/api/cotizaciones` se guarda 2 s en la CDN y

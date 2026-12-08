@@ -77,19 +77,22 @@ export async function obtenerAcciones(): Promise<Acciones> {
 }
 
 /**
- * Lo mismo, guardado menos rato: para el panel en vivo (P11). Andes renueva sus precios cada 2 o 3
- * minutos con la bolsa abierta; el panel pregunta cada segundo y aquí se guarda 5 s, así un precio
- * nuevo se ve a los pocos segundos sin pedirle a Andes más de una vez cada 5 s.
+ * Lo mismo, con los precios más frescos de Andes (`fresco=1`: cada 15 s EE.UU. y cada 30 s Chile
+ * con la bolsa abierta; con la bolsa cerrada, lo normal). Para el panel en vivo (P11): la página
+ * pregunta cada segundo y aquí se guarda 5 s, así un precio nuevo se ve a los pocos segundos sin
+ * pedirle a Andes más de una vez cada 5 s.
  */
 export async function obtenerAccionesAlMinuto(): Promise<Acciones> {
   "use cache: remote";
   cacheLife({ stale: 5, revalidate: 5, expire: 600 });
-  return pedirAcciones();
+  return pedirAcciones("&fresco=1");
 }
 
-async function pedirAcciones(): Promise<Acciones> {
+async function pedirAcciones(extra = ""): Promise<Acciones> {
   const grupos = await Promise.all(
-    MERCADO_IDS.map((m) => pedir(`/api/cotizaciones?mercado=${m}&periodo=1D`, esquemaCotizaciones)),
+    MERCADO_IDS.map((m) =>
+      pedir(`/api/cotizaciones?mercado=${m}&periodo=1D${extra}`, esquemaCotizaciones),
+    ),
   );
   const usdclp = grupos.flatMap((g) => g.indicadores).find((i) => i.codigo === "usdclp");
   return {

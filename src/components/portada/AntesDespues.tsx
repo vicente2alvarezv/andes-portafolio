@@ -145,8 +145,27 @@ function Panel({
  * Qué pasó, en una frase honesta: si el optimizado rindió menos, también se dice. Lo que el cálculo
  * busca es menos riesgo propio, así que eso se cuenta aparte del retorno.
  */
-function Veredicto({ recorrido, propio }: { recorrido: Recorrido; propio: Propio | null }) {
+function Veredicto({
+  recorrido,
+  propio,
+  variacion,
+}: {
+  recorrido: Recorrido;
+  propio: Propio | null;
+  variacion: Propio | null;
+}) {
   const diferencia = recorrido.optimizado.at(-1)! - recorrido.iguales.at(-1)!;
+  // Lo que Cumbre busca va primero: cuánto menos se movió la plata ese año.
+  const seMovioMenos = variacion && variacion.optimizado < variacion.iguales - 0.005;
+  const vaiven = seMovioMenos ? (
+    <>
+      El optimizado se movió menos:{" "}
+      <strong className="font-semibold text-primary">
+        {formatearPorcentaje(variacion.optimizado, 1)}
+      </strong>{" "}
+      al año frente a {formatearPorcentaje(variacion.iguales, 1)}.{" "}
+    </>
+  ) : null;
   const puntos = (recorrido.cambio.optimizado - recorrido.cambio.iguales) * 100;
   const cifra = `${formatearNumero(Math.abs(puntos), 1, 1)} ${Math.abs(puntos) >= 0.95 && Math.abs(puntos) < 1.05 ? "punto" : "puntos"}`;
   // Medio punto o menos no es una diferencia que valga la pena contar.
@@ -162,6 +181,14 @@ function Veredicto({ recorrido, propio }: { recorrido: Recorrido; propio: Propio
       {pesos(Math.abs(diferencia))}
     </strong>
   );
+  if (vaiven)
+    return (
+      <>
+        {vaiven}
+        {Math.abs(puntos) < 1 ? "Rindieron casi lo mismo" : "Y terminó"} con {monto} ({cifra}{" "}
+        {puntos > 0 ? "arriba" : "abajo"}).
+      </>
+    );
   return (
     <>
       {Math.abs(puntos) < 1 ? (
@@ -251,7 +278,15 @@ export function AntesDespues({ ejemplo, recorrido }: { ejemplo: Ejemplo; recorri
       </div>
 
       <p className="mt-4 text-md text-text tabular-nums">
-        <Veredicto recorrido={recorrido} propio={propio} />
+        <Veredicto
+          recorrido={recorrido}
+          propio={propio}
+          variacion={
+            medidas
+              ? { iguales: medidas.actual.variacion, optimizado: medidas.optimizado.variacion }
+              : null
+          }
+        />
       </p>
       <p className="mt-1.5 text-sm text-text-muted">
         Cumbre no busca ganarle al mercado: busca que tu plata dependa menos de lo que le pase a una

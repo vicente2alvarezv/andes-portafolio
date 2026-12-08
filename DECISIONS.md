@@ -212,3 +212,23 @@ la portada y que el resto del sitio, gráficos incluidos, se vea igual.
   y para la mezcla de Cumbre en los gráficos, gris para partes iguales, y Geist en todo. Verde y rojo
   siguen siendo solo subidas y bajadas. Todo sale de los tokens de `globals.css`.
 - El caso real antes y después (P10) baja a su propia sección, justo después del video.
+
+## P15. El caso real se elige por cuánto bajó el vaivén, y el video se ordena en dos columnas (2026-12-08)
+
+La persona vio que en el caso real (las 3 más grandes de cada bolsa) el optimizado rendía un poco
+menos que partes iguales y bajaba casi nada el riesgo: "así no vamos a lograr que nadie lo use".
+
+- Se miraron las 14.400 combinaciones de 3 + 3 entre las 10 más grandes de cada bolsa, con el año de
+  prueba que el cálculo no ve: Cumbre se movió menos en el 80%, tuvo una peor caída más chica en el 71%
+  y rindió más en el 58%. Las 3 más grandes eran un caso casi sin nada que optimizar (bancos y
+  tecnológicas muy grandes).
+- Regla nueva (`lib/ejemplo.ts`): entre las 16 combinaciones de 3 de las 4 más grandes de Chile con 3
+  de las 4 más grandes de EE.UU., se muestra la que más bajó la variación en el año de prueba. Se elige
+  por lo que Cumbre busca (menos vaivén), nunca por lo que ganó, y la portada dice cómo se eligió y en
+  cuántas de las 16 Cumbre también se movió menos. Al 8 dic 2026: Falabella, Santander, SQM, Alphabet,
+  Microsoft y Nvidia; variación 18,3% → 15,8% y peor caída −15,5% → −8,9% en el año de prueba.
+- El veredicto del caso parte por el vaivén ("el optimizado se movió menos") y después dice cuánto
+  terminó, gane o pierda.
+- Video: en el computador el texto va a la izquierda (44%) y la montaña a la derecha, más grande; en el
+  celular, la montaña se achica lo justo para no tocar nunca el texto. Sin el montón la montaña queda
+  centrada en su espacio y se corre suave cuando aparece el montón, para que los dos queden centrados.

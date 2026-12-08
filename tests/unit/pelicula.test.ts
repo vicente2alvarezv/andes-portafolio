@@ -39,6 +39,7 @@ describe("datosPelicula", () => {
         ],
         medidas: { iguales: medidas(0.2, 0.1), optimizado: medidas(0.18, 0.08) },
         prueba: null,
+        eleccion: null,
       },
     };
     const d = datosPelicula(portada)!;

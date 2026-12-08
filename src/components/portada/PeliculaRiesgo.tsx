@@ -99,7 +99,7 @@ function capitulos(datos: DatosPelicula): Capitulo[] {
       texto: (
         <>
           <b>Lo blanco</b> depende de la empresa: un mal resultado, una mala decisión.{" "}
-          <b className="text-hielo">Lo azul</b> mueve a toda la bolsa: la economía, las tasas, el
+          <b className="text-hielo!">Lo azul</b> mueve a toda la bolsa: la economía, las tasas, el
           dólar.
         </>
       ),
@@ -150,33 +150,44 @@ function capitulos(datos: DatosPelicula): Capitulo[] {
 /** Lo que dice la cifra grande de cada capítulo, con los valores del momento. */
 function cifra(datos: DatosPelicula, cap: number, e: Escena, riesgo: number): string {
   const maximo = datos.pasos[0]!.riesgo;
-  const azul = (t: string) => `<span class="text-hielo">${t}</span>`;
-  const gris = (t: string) =>
-    `<span class="text-[0.6em] font-medium tracking-normal text-text-muted">${t}</span>`;
-  if (cap <= 1) return `${plata(riesgo)} ${gris("con 1 empresa")}`;
+  // Segunda línea, más chica: siempre presente para que el alto del texto no salte.
+  const linea = (t: string, azul = true) =>
+    `<span class="mt-1 block text-[0.68em] leading-snug font-medium tracking-normal ${azul ? "text-hielo" : "text-text-muted"}">${t}</span>`;
+  if (cap <= 1) return `${plata(riesgo)}${linea("con 1 empresa", false)}`;
   if (cap === 2)
-    return `${e.empresas === 1 ? "1 empresa" : `${e.empresas} empresas`}: ${plata(riesgo)} · ${azul(`eliminaste ${diferencia(maximo - riesgo)}`)}`;
+    return `${e.empresas === 1 ? "1 empresa" : `${e.empresas} empresas`}: ${plata(riesgo)}${linea(`Eliminaste ${diferencia(maximo - riesgo)}`)}`;
   if (cap === 3)
-    return `${datos.pasos.length} empresas: ${plata(riesgo)} · ${azul("lo azul sigue ahí")}`;
+    return `${datos.pasos.length} empresas: ${plata(riesgo)}${linea("Lo azul sigue ahí")}`;
   const seis = datos.seis!;
   if (seis.cumbre.riesgo < seis.iguales.riesgo)
     return e.mezcla < 0.5
-      ? `Partes iguales: ${plata(riesgo)}`
-      : `Con Cumbre: ${plata(riesgo)} · ${azul(`${diferencia(seis.iguales.riesgo - seis.cumbre.riesgo)} menos por cada $100 millones`)}`;
+      ? `Partes iguales: ${plata(riesgo)}${linea("Las mismas 6 empresas, la misma plata", false)}`
+      : `Con Cumbre: ${plata(riesgo)}${linea(`${diferencia(seis.iguales.riesgo - seis.cumbre.riesgo)} menos de vaivén por cada $100 millones`)}`;
   const propio = (t: { riesgo: number; bolsa: number }) => t.riesgo * Math.sqrt(1 - t.bolsa);
   return e.mezcla < 0.5
-    ? `Lo blanco, en partes iguales: ${plata(propio(seis.iguales))}`
-    : `Lo blanco, con Cumbre: ${plata(propio(seis.cumbre))}`;
+    ? `Partes iguales${linea(`Lo blanco: ${plata(propio(seis.iguales))}`, false)}`
+    : `Con Cumbre${linea(`Lo blanco: ${plata(propio(seis.cumbre))}`)}`;
 }
 
-const geometria = (W: number, H: number): Geometria =>
-  W < 700
-    ? { cx: W * 0.42, cy: H * 0.93, esc: Math.min(W * 0.3, H * 0.28), alto: 1.6 }
-    : { cx: W * 0.46, cy: H * 0.95, esc: Math.min(W * 0.2, H * 0.26), alto: 1.6 };
-const montonDe = (W: number, H: number, g: Geometria): Pila =>
-  W < 700
-    ? { x: W * 0.84, y: g.cy, w: W * 0.28, h: H * 0.11 }
-    : { x: g.cx + g.esc * 1.6, y: g.cy, w: g.esc * 0.9, h: g.esc * 0.5 };
+/**
+ * Dónde va la montaña. En el celular, tan grande como quepa entre el texto (`techo`) y el borde de
+ * abajo; en el computador (`lado`), en el 56% derecho de la pantalla, con el texto a la izquierda.
+ * Sin el montón queda al centro de su espacio; con el montón (`corrimiento` = 1) los dos juntos
+ * quedan centrados. Con alto 1,6 y la cámara inclinada, la montaña ocupa unas 1,72 veces `esc` de
+ * alto, y la etiqueta de la cima necesita unos 52 px más.
+ */
+function composicion(W: number, H: number, techo: number, corrimiento: number, lado: boolean) {
+  const margen = lado ? 36 : 18;
+  const izquierda = lado ? W * 0.44 : 0;
+  const ancho = W - izquierda;
+  const disponible = Math.max(60, H - margen - Math.max(techo, lado ? margen : 0) - 52);
+  const esc = Math.max(40, Math.min(disponible / 1.72, (ancho - 24) / 3.1));
+  const cy = H - margen - esc * 0.34;
+  const cx = izquierda + ancho / 2 - corrimiento * esc * 0.5;
+  const geo: Geometria = { cx, cy, esc, alto: 1.6 };
+  const pila: Pila = { x: cx + esc * 1.55, y: cy + esc * 0.1, w: esc * 0.9, h: esc * 0.5 };
+  return { geo, pila };
+}
 
 const ETIQUETA =
   "pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-full border border-white/15 bg-[rgb(13_16_23/0.72)] px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap text-text opacity-0 backdrop-blur-md transition-opacity duration-300";
@@ -196,6 +207,8 @@ export function PeliculaRiesgo({ datos }: { datos: DatosPelicula }) {
   const cifras = useRef<(HTMLParagraphElement | null)[]>([]);
   const barras = useRef<(HTMLElement | null)[]>([]);
   const etiquetas = useRef<(HTMLSpanElement | null)[]>([]);
+  const textos = useRef<HTMLDivElement>(null);
+  const capas = useRef<(HTMLDivElement | null)[]>([]);
 
   /** Copia el estado del video a la pantalla (solo en cambios, no en cada cuadro). */
   const sincronizar = () => {
@@ -252,6 +265,11 @@ export function PeliculaRiesgo({ datos }: { datos: DatosPelicula }) {
     let ultimo = 0;
     let empresasAntes = 0;
     let raf = 0;
+    let cuadros = 0;
+    let techo = 0;
+    let meta = 0;
+    let lado = false;
+    let corrimiento = s.cap >= 2 ? 1 : 0;
 
     // Parte solo la primera vez que el video aparece en pantalla, y se pausa si se va.
     const vista = new IntersectionObserver(
@@ -298,8 +316,18 @@ export function PeliculaRiesgo({ datos }: { datos: DatosPelicula }) {
       const e = escena(datos, s.cap, k);
       const W = M.ancho;
       const H = M.alto;
-      const geo = geometria(W, H);
-      const pila = montonDe(W, H, geo);
+      // El borde de abajo del texto más alto: la montaña nunca sube más que eso.
+      // En el celular cada capítulo deja su propio espacio: la montaña crece o se achica suave.
+      if (cuadros++ % 10 === 0 && textos.current) {
+        lado = innerWidth >= 768;
+        const activo = capas.current[s.cap];
+        meta = textos.current.offsetTop + (activo?.offsetHeight ?? textos.current.offsetHeight);
+        if (!techo) techo = meta;
+      }
+      techo += (meta - techo) * (quieto ? 1 : 1 - Math.exp(-dt * 4));
+      // Sin montón la montaña va al centro; cuando aparece, los dos juntos quedan centrados.
+      corrimiento += ((s.cap >= 2 ? 1 : 0) - corrimiento) * (quieto ? 1 : 1 - Math.exp(-dt * 3));
+      const { geo, pila } = composicion(W, H, lado ? 0 : techo, corrimiento, lado);
       const q = Math.min(1, e.riesgo / maximo);
       const r = M.cuadro(t, {
         q,
@@ -336,7 +364,8 @@ export function PeliculaRiesgo({ datos }: { datos: DatosPelicula }) {
         };
         cima.textContent = plata(mostrada);
         poner(cima, r.cima[0], r.cima[1] - 12, true);
-        poner(nucleo, r.nucleo[0], r.nucleo[1] + 10, e.colores > 0.5);
+        // En el celular la etiqueta del núcleo solo acompaña al capítulo que lo explica.
+        poner(nucleo, r.nucleo[0], r.nucleo[1] + 10, e.colores > 0.5 && (lado || s.cap === 1));
         const eliminado = s.cap >= 2 && e.riesgo < maximo - 0.001;
         const quitado = diferencia(Math.max(0, maximo - mostrada));
         monton.textContent = chico
@@ -378,14 +407,14 @@ export function PeliculaRiesgo({ datos }: { datos: DatosPelicula }) {
       role="region"
       aria-label="Video: qué es el riesgo y cómo se baja"
       onKeyDown={teclas}
-      className="mx-auto mt-5 w-full max-w-6xl px-2.5 md:mt-6 md:px-6"
+      className="mx-auto mt-5 w-full max-w-[90rem] px-2.5 md:mt-6 md:px-8"
     >
       <div
         ref={pantalla}
         onClick={(e) => {
           if (!(e.target as HTMLElement).closest("[data-fin]")) alternar();
         }}
-        className="relative h-[max(28rem,calc(100svh-18rem))] cursor-pointer overflow-hidden rounded-[22px] border border-white/7 bg-[radial-gradient(120%_90%_at_50%_100%,#0c1120_0%,var(--bg)_70%)] select-none md:h-[clamp(28rem,calc(100svh-24rem),42.5rem)] md:rounded-[28px]"
+        className="relative h-[max(28rem,calc(100svh-18rem))] cursor-pointer overflow-hidden rounded-[22px] border border-white/7 bg-[radial-gradient(120%_90%_at_50%_100%,#0c1120_0%,var(--bg)_70%)] select-none md:h-[clamp(30rem,calc(100svh-19rem),60rem)] md:rounded-[32px]"
       >
         <div
           ref={caja}
@@ -410,62 +439,69 @@ export function PeliculaRiesgo({ datos }: { datos: DatosPelicula }) {
           <span ref={(el) => void (etiquetas.current[2] = el)} className={ETIQUETA} />
         </div>
 
+        {/* Celular: el texto arriba y la montaña abajo. Computador: el texto a la izquierda,
+            centrado en alto, y la montaña a la derecha. Los capítulos se apilan en la misma celda,
+            así la caja mide lo que el más largo y la montaña nunca lo alcanza. */}
         <div
+          ref={textos}
           aria-live="polite"
           className={cn(
-            "absolute inset-x-0 top-5 z-10 transition-[filter] duration-300 md:top-[clamp(1.5rem,5vh,3rem)]",
+            "absolute inset-x-0 top-5 z-10 transition-[filter] duration-300 md:inset-y-0 md:right-auto md:flex md:w-[44%] md:items-center md:pr-2 md:pl-[clamp(2rem,4vw,4.5rem)]",
             pausado && "brightness-60",
           )}
         >
-          {caps.map((c, i) => (
-            <div
-              key={c.titulo}
-              aria-hidden={i !== cap}
-              className={cn(
-                "pointer-events-none absolute inset-x-0 top-0 px-4 text-center transition-[opacity,translate,filter] duration-700 ease-[cubic-bezier(.2,.8,.2,1)] md:px-8",
-                i === cap ? "opacity-100" : "translate-y-4 opacity-0 blur-[6px]",
-              )}
-            >
-              <h2 className="mx-auto max-w-[12em] titulo text-[2rem] leading-none text-text md:text-[clamp(2rem,3.4vw,3.25rem)]">
-                {c.titulo}
-              </h2>
-              <p className="mx-auto mt-2.5 max-w-[34em] text-[0.95rem] leading-relaxed text-balance text-[#c9cfdb] md:mt-3.5 md:text-[clamp(0.95rem,1.2vw,1.125rem)] [&_b]:text-text">
-                {c.texto}
-              </p>
-              <p
-                ref={(el) => void (cifras.current[i] = el)}
-                className="mt-2.5 text-lg font-semibold tracking-tight text-balance text-text tabular-nums md:mt-3 md:text-[clamp(1.125rem,1.9vw,1.625rem)]"
-              />
-              {(i === 2 || i === 3) && (
-                <div
-                  aria-hidden="true"
-                  className="mx-auto mt-3 flex max-w-xs flex-wrap justify-center gap-1"
-                >
-                  {datos.pasos.map((_, j) => (
-                    <span
-                      key={j}
-                      className={cn(
-                        "size-2.5 rounded-[3px] transition-colors duration-300",
-                        j < (i === cap ? empresas : 0) ? "bg-text" : "bg-white/12",
-                      )}
-                    />
-                  ))}
-                </div>
-              )}
-              {i === 4 && datos.seis && (
-                <ul className="mx-auto mt-3 flex max-w-xl flex-wrap justify-center gap-1.5">
-                  {datos.seis.nombres.map((n) => (
-                    <li
-                      key={n}
-                      className="rounded-full border border-white/12 bg-surface-2 px-2.5 py-1 text-xs font-semibold text-[#d6dbe6]"
-                    >
-                      {n}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ))}
+          <div className="grid w-full">
+            {caps.map((c, i) => (
+              <div
+                key={c.titulo}
+                ref={(el) => void (capas.current[i] = el)}
+                aria-hidden={i !== cap}
+                className={cn(
+                  "pointer-events-none px-5 text-center transition-[opacity,translate,filter] duration-700 ease-[cubic-bezier(.2,.8,.2,1)] [grid-area:1/1] md:px-0 md:text-left",
+                  i === cap ? "opacity-100" : "translate-y-4 opacity-0 blur-[6px]",
+                )}
+              >
+                <h2 className="mx-auto max-w-[12em] titulo text-[2.125rem] leading-[1.02] text-text md:mx-0 md:text-[clamp(2.25rem,3.9vw,4rem)]">
+                  {c.titulo}
+                </h2>
+                <p className="mx-auto mt-3 max-w-[30em] text-base leading-relaxed text-pretty text-text-muted md:mx-0 md:mt-5 md:text-[clamp(1rem,1.3vw,1.25rem)] [&_b]:font-semibold [&_b]:text-text">
+                  {c.texto}
+                </p>
+                <p
+                  ref={(el) => void (cifras.current[i] = el)}
+                  className="mt-3 text-xl font-semibold tracking-[-0.02em] text-balance text-text tabular-nums md:mt-5 md:text-[clamp(1.25rem,2vw,2rem)] md:leading-tight"
+                />
+                {(i === 2 || i === 3) && (
+                  <div
+                    aria-hidden="true"
+                    className="mx-auto mt-3 flex max-w-xs flex-wrap justify-center gap-1 md:mx-0 md:mt-4 md:justify-start"
+                  >
+                    {datos.pasos.map((_, j) => (
+                      <span
+                        key={j}
+                        className={cn(
+                          "size-2.5 rounded-[3px] transition-colors duration-300",
+                          j < (i === cap ? empresas : 0) ? "bg-text" : "bg-white/12",
+                        )}
+                      />
+                    ))}
+                  </div>
+                )}
+                {i === 4 && datos.seis && (
+                  <ul className="mx-auto mt-3 flex max-w-xl flex-wrap justify-center gap-1.5 md:mx-0 md:mt-4 md:justify-start">
+                    {datos.seis.nombres.map((n) => (
+                      <li
+                        key={n}
+                        className="rounded-full border border-white/12 bg-surface-2 px-2.5 py-1 text-xs font-semibold text-[#d6dbe6] md:text-sm"
+                      >
+                        {n}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
 
         <span
@@ -574,7 +610,7 @@ export function PeliculaRiesgo({ datos }: { datos: DatosPelicula }) {
         {datos.semanas} semanas hasta el {formatearFecha(datos.hasta)}; lo azul es lo que todas
         comparten.
         {datos.seis &&
-          ` Las 6 empresas son las 3 más grandes de Chile y las 3 más grandes de EE.UU., solo por tamaño (no es una recomendación), desde el ${formatearFecha(datos.seis.desde)}.`}{" "}
+          ` Las 6 empresas son el caso real de más abajo: 3 de las 4 más grandes de Chile y 3 de las 4 más grandes de EE.UU. (no es una recomendación), con datos desde el ${formatearFecha(datos.seis.desde)}.`}{" "}
         Fuente: Andes Screener (Yahoo Finance). Lo que pasó antes no asegura lo que viene.
       </p>
     </div>

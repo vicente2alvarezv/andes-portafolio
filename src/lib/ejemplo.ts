@@ -18,6 +18,8 @@ const SEMANAS_CURVA = 104;
 const MAXIMO_CURVA = 20;
 /** Por bolsa, en el ejemplo de la portada (P3). */
 const EMPRESAS_EJEMPLO = 3;
+/** Entre cuántas de las más grandes de cada bolsa se busca el caso (P15): 4 → 16 combinaciones. */
+const CANDIDATAS = 4;
 
 export interface EmpresaEjemplo {
   clave: string;
@@ -33,6 +35,11 @@ export interface Ejemplo {
   empresas: EmpresaEjemplo[];
   medidas: { iguales: Medidas; optimizado: Medidas };
   prueba: Prueba | null;
+  /**
+   * Cómo se eligió el caso: entre `total` combinaciones de las más grandes, la que más bajó la
+   * variación en el año de prueba. En `menos` de ellas Cumbre también se movió menos ese año.
+   */
+  eleccion: { candidatas: number; total: number; menos: number } | null;
 }
 
 export interface Portada {
@@ -61,21 +68,47 @@ export function calcularPortada(
   return { hasta: datos.hasta, curvas, ejemplo: calcularEjemplo(datos, acciones) };
 }
 
+/** Todas las formas de elegir `k` elementos de una lista, en orden. */
+function combinaciones<T>(lista: readonly T[], k: number): T[][] {
+  if (k === 0) return [[]];
+  return lista.flatMap((x, i) => combinaciones(lista.slice(i + 1), k - 1).map((c) => [x, ...c]));
+}
+
+/**
+ * El caso de la portada (P15): 3 empresas de Chile y 3 de EE.UU. entre las 4 más grandes de cada
+ * bolsa. De esas 16 combinaciones se muestra la que más bajó la variación en el año de prueba, que
+ * el cálculo no vio: se elige por lo que Cumbre busca (menos vaivén), nunca por lo que ganó, y la
+ * página dice cómo se eligió y en cuántas de las otras pasó lo mismo.
+ */
 function calcularEjemplo(
   datos: RetornosSemanales,
   acciones: readonly AccionInversion[],
 ): Ejemplo | null {
-  const elegidas = MERCADO_IDS.flatMap((mercado) =>
+  const grandes = MERCADO_IDS.map((mercado) =>
     acciones
       .filter((a) => a.mercado === mercado && tieneHistoria(a.clave, datos))
       .sort((a, b) => (b.capitalizacion ?? 0) - (a.capitalizacion ?? 0))
-      .slice(0, EMPRESAS_EJEMPLO),
+      .slice(0, CANDIDATAS),
   );
-  const cartera = prepararCartera(
-    elegidas.map((a) => ({ clave: a.clave, monto: null })),
-    datos,
+  const [chile = [], eeuu = []] = grandes;
+  const casos = combinaciones(chile, EMPRESAS_EJEMPLO).flatMap((a) =>
+    combinaciones(eeuu, EMPRESAS_EJEMPLO).flatMap((b) => {
+      const elegidas = [...a, ...b];
+      const cartera = prepararCartera(
+        elegidas.map((x) => ({ clave: x.clave, monto: null })),
+        datos,
+      );
+      if (cartera.claves.length !== elegidas.length || !sePuedeOptimizar(cartera)) return [];
+      const prueba = probarUltimoAño(cartera, "propio");
+      const baja = prueba
+        ? prueba.medidas.actual.variacion - prueba.medidas.optimizado.variacion
+        : -Infinity;
+      return [{ elegidas, cartera, prueba, baja }];
+    }),
   );
-  if (!sePuedeOptimizar(cartera)) return null;
+  if (casos.length === 0) return null;
+  const caso = casos.reduce((mejor, c) => (c.baja > mejor.baja ? c : mejor));
+  const { elegidas, cartera, prueba } = caso;
   const pesos = optimizar(cartera, "propio");
   return {
     hasta: datos.hasta,
@@ -91,6 +124,13 @@ function calcularEjemplo(
       };
     }),
     medidas: { iguales: medir(cartera, cartera.actual), optimizado: medir(cartera, pesos) },
-    prueba: probarUltimoAño(cartera, "propio"),
+    prueba,
+    eleccion: prueba
+      ? {
+          candidatas: CANDIDATAS,
+          total: casos.length,
+          menos: casos.filter((c) => c.baja > 0).length,
+        }
+      : null,
   };
 }

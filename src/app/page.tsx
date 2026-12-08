@@ -139,17 +139,14 @@ export default function Inicio() {
           <p className="rounded-full border border-border-strong bg-surface/60 px-3 py-1 text-xs font-medium text-text-muted md:px-3.5 md:py-1.5 md:text-sm">
             Gratis · Sin cuenta · Acciones de Chile y EE.UU.
           </p>
-          <h1 className="mt-3 max-w-4xl titulo text-[1.75rem] leading-[1.08] text-text md:mt-4 md:text-5xl md:leading-[1.04] lg:text-[3.5rem]">
+          <h1 className="mt-3 max-w-4xl titulo text-[1.75rem] leading-[1.08] text-text md:mt-4 md:text-5xl md:leading-[1.04] lg:max-w-none lg:text-[clamp(2.5rem,3.1vw,3.25rem)]">
             Reparte tu plata para que una caída no se lleve todo.
           </h1>
-          <p className="mt-3 hidden text-lg text-text-muted md:block md:text-xl">
-            Mira en 45 segundos qué es el riesgo y cómo se baja.
-          </p>
         </div>
         <Suspense
           fallback={
-            <div className="mx-auto mt-5 max-w-6xl px-2.5 md:mt-6 md:px-6">
-              <Esqueleto alto="h-[max(28rem,calc(100svh-18rem))] md:h-[clamp(28rem,calc(100svh-24rem),42.5rem)]" />
+            <div className="mx-auto mt-5 max-w-[90rem] px-2.5 md:mt-6 md:px-8">
+              <Esqueleto alto="h-[max(28rem,calc(100svh-18rem))] md:h-[clamp(30rem,calc(100svh-19rem),60rem)]" />
             </div>
           }
         >
@@ -201,6 +198,24 @@ export default function Inicio() {
               Hace un año, Cumbre eligió un reparto para seis empresas grandes con lo que se sabía
               entonces, y no lo tocó más. Así le fue, día a día, frente a partes iguales.
             </p>
+            <Suspense>
+              <Datos>
+                {(p) => {
+                  const e = p.ejemplo?.eleccion;
+                  return (
+                    e && (
+                      <p className="mt-4 max-w-xl text-sm text-text-subtle">
+                        Cómo elegimos este caso: hay {e.total} formas de juntar 3 de las{" "}
+                        {e.candidatas} empresas más grandes de Chile con 3 de las {e.candidatas} más
+                        grandes de EE.UU. Esta es la que más bajó el vaivén ese año, que es lo que
+                        Cumbre busca. En {e.menos} de las {e.total}, Cumbre también se movió menos.
+                        No es una recomendación.
+                      </p>
+                    )
+                  );
+                }}
+              </Datos>
+            </Suspense>
           </div>
           <Suspense fallback={<Esqueleto alto="h-[30rem]" />}>
             <Datos conRecorrido>
@@ -255,11 +270,12 @@ export default function Inicio() {
       <Seccion
         id="ejemplo"
         antetitulo="Un ejemplo real"
-        titulo="Las seis empresas más grandes, repartidas de dos formas"
+        titulo="Seis empresas grandes, repartidas de dos formas"
         bajada={
           <p>
-            Tomamos las tres más grandes de Chile y las tres más grandes de Estados Unidos, solo por
-            tamaño. No es una recomendación: es para que veas qué hace el cálculo.
+            El mismo caso de arriba, paso a paso: tres de las más grandes de Chile y tres de las más
+            grandes de Estados Unidos. No es una recomendación: es para que veas qué hace el
+            cálculo.
           </p>
         }
       >

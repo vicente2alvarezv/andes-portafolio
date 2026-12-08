@@ -11,9 +11,10 @@ import {
   velasDeAccion,
   type PaqueteVelas,
   type Periodo,
+  type Vela,
 } from "@/lib/calculos/velas";
 import { formatearNumero, formatearPrecio } from "@/lib/format";
-import { fechaCorta, GraficoVelas, type TipoGrafico } from "./GraficoVelas";
+import { fechaCorta, GraficoVelas, rangoDeVelas, type TipoGrafico } from "./GraficoVelas";
 import type { Elegida } from "./MisInversiones";
 import { Opciones } from "./Opciones";
 import type { VelasDiarias } from "./useVelas";
@@ -32,8 +33,20 @@ const OPCIONES_TIPO: { valor: TipoGrafico; nombre: string }[] = [
 /** Decimales de un precio según su tamaño: pesos enteros, centavos de dólar. */
 const decimalesDe = (valor: number) => (Math.abs(valor) >= 1000 ? 0 : 2);
 
+/**
+ * Rango del eje con el precio de compra adentro, si no queda tan lejos que aplaste las velas (hasta
+ * media altura más arriba o abajo).
+ */
+function rangoConCompra(velas: readonly Vela[], compra: number | null): [number, number] {
+  const [minimo, maximo] = rangoDeVelas(velas);
+  if (compra === null) return [minimo, maximo];
+  const margen = (maximo - minimo) / 2;
+  if (compra < minimo - margen || compra > maximo + margen) return [minimo, maximo];
+  return [Math.min(minimo, compra), Math.max(maximo, compra)];
+}
+
 function Tarjeta({
-  elegida: { accion },
+  elegida: { accion, inversion, ganancia },
   paquete,
   desde,
   tipo,
@@ -48,6 +61,7 @@ function Tarjeta({
   const moneda = MERCADOS[accion.mercado].moneda;
   const velas = velasDeAccion(paquete, accion.clave, desde);
   const resumen = resumirVelas(velas);
+  const compra = inversion.precioCompra ?? null;
   return (
     <article
       aria-label={accion.nombreCorto}
@@ -69,6 +83,12 @@ function Tarjeta({
               <Variacion valor={resumen.cambio} />
               <span className="text-text-subtle"> en {periodo}</span>
             </span>
+            {ganancia && (
+              <span className="block text-sm">
+                <Variacion valor={ganancia.variacion} />
+                <span className="text-text-subtle"> desde tu compra</span>
+              </span>
+            )}
           </p>
         )}
       </header>
@@ -77,6 +97,15 @@ function Tarjeta({
           <GraficoVelas
             velas={velas}
             tipo={tipo}
+            rango={rangoConCompra(velas, compra)}
+            referencia={
+              compra === null
+                ? undefined
+                : {
+                    valor: compra,
+                    etiqueta: `Tu compra ${formatearPrecio(compra, moneda, decimalesDe(compra))}`,
+                  }
+            }
             formatear={(v) => formatearPrecio(v, moneda, decimalesDe(v))}
             formatearEje={(v) => formatearNumero(v, decimalesDe(v))}
             etiqueta={`${tipo === "velas" ? "Velas" : "Barras"} diarias de ${accion.nombreCorto} desde el ${fechaCorta(velas[0]!.fecha)}`}

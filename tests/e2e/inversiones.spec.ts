@@ -150,7 +150,9 @@ test("al abrir, el antes y después está arriba con las dos mezclas", async ({ 
     timeout: 90_000,
   });
   await expect(comparacion.getByRole("figure")).toHaveCount(2);
-  await expect(comparacion.getByText("Tus $4.000.000 repartidos", { exact: false })).toBeVisible();
+  await expect(
+    comparacion.getByText("Si hubieras puesto tus $4.000.000", { exact: false }),
+  ).toBeVisible();
   const periodo = comparacion.getByRole("group", { name: "Periodo de las dos mezclas" });
   await periodo.getByRole("button", { name: "3M" }).click();
   await expect(periodo.getByRole("button", { name: "3M" })).toHaveAttribute("aria-pressed", "true");
@@ -205,6 +207,55 @@ test("un gráfico diario por acción, con velas o barras y periodo", async ({ pa
   await expect(leyenda).toContainText("$");
 
   // Sin desplazamiento lateral de la página.
+  const ancho = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(ancho).toBeLessThanOrEqual(page.viewportSize()!.width);
+});
+
+test("número de acciones, precio de compra con coma y ganancia desde la compra", async ({
+  page,
+}) => {
+  // Solo la primera vez: al recargar tiene que quedar lo que se escribió.
+  await page.addInitScript((p) => {
+    if (!localStorage.getItem("andes:portafolios")) {
+      localStorage.setItem("andes:portafolios", JSON.stringify(p));
+    }
+  }, DOS_ACCIONES);
+  await page.goto("/portafolio");
+  const lista = page.getByRole("list", { name: "Acciones de Mi portafolio" });
+  const apple = lista.getByRole("listitem").filter({ hasText: "AAPL" });
+
+  // En acciones, con decimales y coma.
+  await apple
+    .getByRole("group", { name: "Cómo anotas cuánto tienes en Apple" })
+    .getByRole("button", { name: "Acciones" })
+    .click();
+  const cantidad = apple.getByLabel("Cuántas acciones tienes de Apple");
+  await cantidad.pressSequentially("10,5");
+  await expect(cantidad).toHaveValue("10,5");
+  await expect(apple.getByText(/^Vale \$/)).toBeVisible();
+
+  // Precio de compra en dólares con coma decimal: aparece la ganancia o pérdida desde la compra.
+  const precio = apple.getByLabel("Precio al que compraste Apple, en dólares por acción");
+  await precio.pressSequentially("150,25");
+  await precio.blur();
+  await expect(precio).toHaveValue("150,25");
+  await expect(apple).toContainText("desde tu compra");
+  await expect(page.getByText(/desde tu compra \(en 1 de 2/)).toBeVisible();
+
+  // Con precio de compra, el monto en pesos es lo invertido.
+  const falabella = lista.getByRole("listitem").filter({ hasText: "FALABELLA" });
+  await falabella
+    .getByLabel("Precio al que compraste Falabella, en pesos por acción")
+    .pressSequentially("1.000");
+  await expect(falabella.getByLabel("Cuánto invertiste en Falabella, en pesos")).toHaveValue(
+    "1.000.000",
+  );
+
+  await page.reload();
+  await expect(apple.getByLabel("Cuántas acciones tienes de Apple")).toHaveValue("10,5");
+  await expect(
+    apple.getByLabel("Precio al que compraste Apple, en dólares por acción"),
+  ).toHaveValue("150,25");
   const ancho = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(ancho).toBeLessThanOrEqual(page.viewportSize()!.width);
 });

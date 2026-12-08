@@ -30,7 +30,9 @@ const esquemaCotizaciones = z.object({
   mercado: z.enum(MERCADO_IDS),
   actualizadoEn: z.string().nullable(),
   fuente: z.object({ nombre: z.string(), retrasoMinutos: z.number() }),
-  indicadores: z.array(z.object({ codigo: z.string(), variacion: numeroONulo })),
+  indicadores: z.array(
+    z.object({ codigo: z.string(), valor: numeroONulo.optional(), variacion: numeroONulo }),
+  ),
   filas: z.array(esquemaFila),
 });
 
@@ -52,6 +54,8 @@ export interface Acciones {
   acciones: AccionInversion[];
   /** Variación del dólar en la última jornada. */
   dolar: number | null;
+  /** Pesos por dólar ahora (para pasar a pesos lo anotado en acciones de EE.UU.). */
+  valorDolar: number | null;
   actualizadoEn: string | null;
   fuente: { nombre: string; retrasoMinutos: number };
 }
@@ -72,12 +76,13 @@ export async function obtenerAcciones(): Promise<Acciones> {
   const grupos = await Promise.all(
     MERCADO_IDS.map((m) => pedir(`/api/cotizaciones?mercado=${m}&periodo=1D`, esquemaCotizaciones)),
   );
+  const usdclp = grupos.flatMap((g) => g.indicadores).find((i) => i.codigo === "usdclp");
   return {
     acciones: grupos.flatMap(({ mercado, filas }) =>
       filas.map((f) => ({ ...f, clave: claveInversion(mercado, f.ticker), mercado })),
     ),
-    dolar:
-      grupos.flatMap((g) => g.indicadores).find((i) => i.codigo === "usdclp")?.variacion ?? null,
+    dolar: usdclp?.variacion ?? null,
+    valorDolar: usdclp?.valor ?? null,
     actualizadoEn:
       grupos
         .map((g) => g.actualizadoEn)

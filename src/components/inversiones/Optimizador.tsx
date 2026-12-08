@@ -1,9 +1,12 @@
 "use client";
 
 import { useMemo, type ReactNode } from "react";
-import { prepararCartera, sePuedeOptimizar } from "@/lib/calculos/analisis-inversiones";
+import {
+  prepararCartera,
+  sePuedeOptimizar,
+  type Posicion,
+} from "@/lib/calculos/analisis-inversiones";
 import { formatearFecha } from "@/lib/format";
-import type { Inversion } from "@/lib/inversiones";
 import { LineaMercado } from "./LineaMercado";
 import type { Elegida } from "./MisInversiones";
 import { PortafolioOptimizado } from "./PortafolioOptimizado";
@@ -30,14 +33,20 @@ export function Optimizador({
   children: ReactNode;
 }) {
   const { datos, reintentar } = retornos;
-  // Los precios se refrescan cada rato; el cálculo solo depende de las acciones y sus montos.
-  const inversiones = JSON.stringify(elegidas.map((e) => e.inversion));
+  // Los precios se refrescan cada rato; el cálculo solo depende de las acciones y de cuánto vale
+  // cada una (redondeado a mil pesos, para no recalcular por cada peso que se mueva).
+  const posiciones = JSON.stringify(
+    elegidas.map((e) => ({
+      clave: e.inversion.clave,
+      monto: e.valor === null ? null : Math.max(1, Math.round(e.valor / 1000)) * 1000,
+    })),
+  );
   const cartera = useMemo(
     () =>
       typeof datos === "string"
         ? null
-        : prepararCartera(JSON.parse(inversiones) as Inversion[], datos),
-    [datos, inversiones],
+        : prepararCartera(JSON.parse(posiciones) as Posicion[], datos),
+    [datos, posiciones],
   );
   const nombreDe = (clave: string) =>
     elegidas.find((e) => e.inversion.clave === clave)?.accion.nombreCorto ?? clave;
@@ -72,7 +81,7 @@ export function Optimizador({
           nombre={nombre}
           total={elegidas
             .filter((e) => cartera.claves.includes(e.inversion.clave))
-            .reduce((s, e) => s + (e.inversion.monto ?? 0), 0)}
+            .reduce((s, e) => s + Math.round(e.valor ?? 0), 0)}
           nombreDe={nombreDe}
           velas={velas}
         />

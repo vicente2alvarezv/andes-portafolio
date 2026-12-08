@@ -79,9 +79,8 @@ function Mezclas({
           <h3 className="text-md font-semibold text-text">Las dos mezclas, día a día</h3>
           <p className="mt-0.5 text-sm text-text-muted">
             {total > 0
-              ? `Tus ${formatearPrecio(total, "CLP", 0)} repartidos de cada forma`
-              : "Cuánto subió o bajó cada mezcla"}{" "}
-            desde el {fechaCorta(listas[0]!.velas[0]!.fecha)}.
+              ? `Si hubieras puesto tus ${formatearPrecio(total, "CLP", 0)} el ${fechaCorta(listas[0]!.velas[0]!.fecha)}, repartidos de cada forma. No es lo que ganaste ni perdiste tú: eso depende de cuándo compraste.`
+              : `Cuánto subió o bajó cada mezcla desde el ${fechaCorta(listas[0]!.velas[0]!.fecha)}.`}
           </p>
         </div>
         <Opciones

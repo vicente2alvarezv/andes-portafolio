@@ -14,11 +14,26 @@ export const LARGO_NOMBRE = 30;
 
 export type ClaveInversion = `${MercadoId}:${string}`;
 
+/** Cómo anotó la persona cuánto tiene: un monto en pesos o un número de acciones. */
+export type Unidad = "pesos" | "acciones";
+
 export interface Inversion {
   clave: ClaveInversion;
-  /** En pesos; `null` si la persona no lo ingresó. */
+  /**
+   * En pesos; `null` si la persona no lo ingresó. Sin precio de compra es lo que tiene hoy; con
+   * precio de compra, lo que invirtió.
+   */
   monto: number | null;
+  /** Por defecto, en pesos. */
+  unidad?: Unidad;
+  /** Número de acciones (puede tener decimales); `null` si no lo ingresó. */
+  cantidad?: number | null;
+  /** Precio por acción al comprar, en la moneda de la acción (US$ las de EE.UU.). Opcional. */
+  precioCompra?: number | null;
 }
+
+/** Lo que la persona puede cambiar de una inversión, además de quitarla. */
+export type DetalleInversion = Pick<Inversion, "monto" | "unidad" | "cantidad" | "precioCompra">;
 
 export interface Portafolio {
   id: number;
@@ -43,18 +58,26 @@ function desdeJson(crudo: string | null): unknown {
   }
 }
 
+const positivo = (x: unknown): number | null =>
+  typeof x === "number" && Number.isFinite(x) && x > 0 ? x : null;
+
 /** Descarta cualquier cosa que no sea una inversión, sin botar el resto. */
 function validarInversiones(datos: unknown): Inversion[] {
   if (!Array.isArray(datos)) return [];
   const porClave = new Map<ClaveInversion, Inversion>();
-  for (const d of datos as { clave?: unknown; monto?: unknown }[]) {
+  for (const d of datos as Record<string, unknown>[]) {
     if (typeof d?.clave !== "string") continue;
     const [mercado, ticker] = d.clave.split(":");
     if (!esMercadoId(mercado) || !ticker) continue;
-    const monto =
-      typeof d.monto === "number" && Number.isFinite(d.monto) && d.monto > 0 ? d.monto : null;
     const clave = claveInversion(mercado, ticker);
-    if (!porClave.has(clave)) porClave.set(clave, { clave, monto });
+    if (porClave.has(clave)) continue;
+    const inversion: Inversion = { clave, monto: positivo(d.monto) };
+    if (d.unidad === "acciones") inversion.unidad = "acciones";
+    const cantidad = positivo(d.cantidad);
+    if (cantidad !== null) inversion.cantidad = cantidad;
+    const precioCompra = positivo(d.precioCompra);
+    if (precioCompra !== null) inversion.precioCompra = precioCompra;
+    porClave.set(clave, inversion);
   }
   return [...porClave.values()];
 }
@@ -103,11 +126,34 @@ export function quitarActivo(p: Portafolios): Portafolios {
   return lista.length > 0 ? { lista, activo: lista[0]!.id } : leerPortafolios(null);
 }
 
-/** Lo que se escribe en un campo de monto (`1.500.000`) a pesos; `null` si no hay un número. Pura. */
-export function leerMonto(texto: string): number | null {
-  const monto = Number(texto.replace(/\D/g, "").slice(0, 13));
-  return monto > 0 ? monto : null;
+/** Cuántos separadores (`.` o `,`) hay en un texto. */
+const contar = (texto: string, separador: string) => texto.split(separador).length - 1;
+
+/**
+ * Lo que se escribe en un campo numérico a número; `null` si no hay un número positivo. Acepta la
+ * forma chilena (`1.500.000`, `3.250,75`), la de EE.UU. (`151.66`, `1,500,000`) y sin separadores.
+ * Una coma sola es decimal (`1,5`), salvo en pesos enteros, donde `1,500` es mil quinientos; un punto
+ * solo seguido de tres cifras es de miles (`1.500`). Pura.
+ */
+export function leerNumero(texto: string, decimales = true): number | null {
+  const t = texto.replace(/[^\d.,]/g, "");
+  if (!/\d/.test(t)) return null;
+  const punto = t.lastIndexOf(".");
+  const coma = t.lastIndexOf(",");
+  const tresCifras = (i: number) => /^\d{3}$/.test(t.slice(i + 1));
+  let decimal = -1;
+  if (punto >= 0 && coma >= 0) decimal = Math.max(punto, coma);
+  else if (coma >= 0 && contar(t, ",") === 1 && (decimales || !tresCifras(coma))) decimal = coma;
+  else if (punto >= 0 && contar(t, ".") === 1 && !tresCifras(punto)) decimal = punto;
+  const entero = (decimal >= 0 ? t.slice(0, decimal) : t).replace(/\D/g, "").slice(0, 13);
+  const fraccion = decimal >= 0 ? t.slice(decimal + 1).replace(/\D/g, "") : "";
+  const numero = Number(`${entero || "0"}.${fraccion || "0"}`);
+  const resultado = decimales ? numero : Math.round(numero);
+  return resultado > 0 ? resultado : null;
 }
+
+/** Lo que se escribe en un campo de monto (`1.500.000`) a pesos enteros; `null` si no hay un número. Pura. */
+export const leerMonto = (texto: string): number | null => leerNumero(texto, false);
 
 /**
  * Reparte un monto según los pesos, en pesos enteros y sumando exactamente el total. Lo que pesa menos
@@ -207,8 +253,11 @@ export const renombrarPortafolio = (nombre: string) =>
 export const cambiarInversion = (clave: ClaveInversion) =>
   cambiarActivo((p) => ({ ...p, inversiones: alternarInversion(p.inversiones, clave) }));
 
-export const cambiarMonto = (clave: ClaveInversion, monto: number | null) =>
+export const cambiarDetalle = (clave: ClaveInversion, cambio: Partial<DetalleInversion>) =>
   cambiarActivo((p) => ({
     ...p,
-    inversiones: p.inversiones.map((i) => (i.clave === clave ? { clave, monto } : i)),
+    inversiones: p.inversiones.map((i) => (i.clave === clave ? { ...i, ...cambio } : i)),
   }));
+
+export const cambiarMonto = (clave: ClaveInversion, monto: number | null) =>
+  cambiarDetalle(clave, { monto });

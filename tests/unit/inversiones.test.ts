@@ -4,6 +4,7 @@ import {
   agregarPortafolio,
   alternarInversion,
   leerMonto,
+  leerNumero,
   leerPortafolios,
   quitarActivo,
   repartirMonto,
@@ -66,6 +67,61 @@ describe("lista guardada en el navegador", () => {
     expect(leerMonto("$ 20")).toBe(20);
     expect(leerMonto("abc")).toBeNull();
     expect(leerMonto("0")).toBeNull();
+    // En pesos no hay decimales: `1,500` y `1,500,000` son miles a la forma de EE.UU.
+    expect(leerMonto("1,500")).toBe(1500);
+    expect(leerMonto("1,500,000")).toBe(1_500_000);
+    expect(leerMonto("1.500.000,6")).toBe(1_500_001);
+  });
+
+  it("lee precios y cantidades con coma o punto decimal", () => {
+    expect(leerNumero("3.250,75")).toBe(3250.75);
+    expect(leerNumero("1,5")).toBe(1.5);
+    expect(leerNumero("151.66")).toBe(151.66);
+    expect(leerNumero("1,234.5")).toBe(1234.5);
+    expect(leerNumero("1.500")).toBe(1500);
+    expect(leerNumero("12,")).toBe(12);
+    expect(leerNumero("0,0012")).toBe(0.0012);
+    expect(leerNumero("US$ 189,42")).toBe(189.42);
+    expect(leerNumero(",")).toBeNull();
+    expect(leerNumero("0,0")).toBeNull();
+  });
+
+  it("guarda acciones y precio de compra, y descarta valores rotos", () => {
+    const crudo = JSON.stringify({
+      lista: [
+        {
+          id: 1,
+          nombre: "Mi portafolio",
+          inversiones: [
+            {
+              clave: "chile:SQM-B",
+              monto: null,
+              unidad: "acciones",
+              cantidad: 12.5,
+              precioCompra: 40000,
+            },
+            {
+              clave: "internacional:AAPL",
+              monto: 1000,
+              unidad: "otra",
+              cantidad: -1,
+              precioCompra: "x",
+            },
+          ],
+        },
+      ],
+      activo: 1,
+    });
+    expect(leerPortafolios(crudo).lista[0]!.inversiones).toEqual([
+      {
+        clave: "chile:SQM-B",
+        monto: null,
+        unidad: "acciones",
+        cantidad: 12.5,
+        precioCompra: 40000,
+      },
+      { clave: "internacional:AAPL", monto: 1000 },
+    ]);
   });
 
   it("reparte un monto en pesos enteros que suman el total", () => {

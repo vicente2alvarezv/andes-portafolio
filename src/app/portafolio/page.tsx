@@ -29,10 +29,10 @@ async function Datos() {
       </p>
     );
   }
-  const { acciones, dolar, actualizadoEn, fuente } = datos;
+  const { acciones, dolar, valorDolar, actualizadoEn, fuente } = datos;
   return (
     <>
-      <MisInversiones acciones={acciones} dolar={dolar} />
+      <MisInversiones acciones={acciones} dolar={dolar} valorDolar={valorDolar} />
       <p className="mt-8 text-sm text-text-subtle">
         Precios de {fuente.nombre} vía Andes Screener, con hasta {fuente.retrasoMinutos} min de
         retraso

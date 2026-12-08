@@ -87,3 +87,22 @@ de riesgo, CAPM solo hacia atrás y prueba con el último año que el optimizado
   cada barra del cierre anterior al cierre del día: los dos datos son reales todos los días, el color
   dice si subió o bajó, y la leyenda muestra solo el cierre.
 - Todo es puro en `src/lib/calculos/velas.ts`, con pruebas de feriados, velas sin OHLC, dólar y pesos.
+
+## P9. Cuánto tiene cada persona: pesos o acciones, y precio de compra opcional (2026-12-07)
+
+La persona vio que "perdía plata" en el gráfico de las mezclas, pero había comprado hoy, después de
+la caída. Cumbre no sabía cuándo compró.
+
+- Cada inversión puede anotarse en pesos o en número de acciones (con decimales), y con un precio de
+  compra opcional en la moneda de la acción. Todo es opcional y lo guardado antes sigue valiendo.
+- Sin precio de compra, el monto en pesos es lo que tiene hoy (como antes). Con precio de compra, es
+  lo que invirtió, y hoy vale `monto × precio de hoy / precio de compra`. La fila lo dice
+  ("sobre los $X que invertiste").
+- Lo que pesa en la mezcla y en el optimizador es el valor de hoy (`valorHoy` en
+  `src/lib/calculos/posiciones.ts`), redondeado a mil pesos para no recalcular con cada precio.
+- La ganancia desde la compra de las acciones de EE.UU. se mide en dólares y se pasa a pesos con el
+  dólar de hoy, porque no sabemos a qué dólar compró. Se dice en la página.
+- Los campos aceptan coma o punto decimal y puntos de miles (`leerNumero`). Usan `inputMode="decimal"`,
+  porque el teclado `numeric` del iPhone no tiene coma.
+- El gráfico de las dos mezclas dice "Si hubieras puesto tus $X el …": es un ejercicio con el pasado,
+  no lo que ganó o perdió la persona. Cada tarjeta diaria marca su precio de compra.

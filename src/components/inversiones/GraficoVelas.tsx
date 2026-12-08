@@ -123,6 +123,8 @@ export interface PropsGraficoVelas {
   alto?: string;
   /** Barras de cierre a cierre (portafolios): la leyenda muestra solo el valor al cierre. */
   soloCierre?: boolean;
+  /** Línea horizontal de referencia (el precio al que compró la persona), si cae en el rango. */
+  referencia?: { valor: number; etiqueta: string };
 }
 
 /**
@@ -140,6 +142,7 @@ export function GraficoVelas({
   etiqueta,
   alto = "h-44",
   soloCierre = false,
+  referencia,
 }: PropsGraficoVelas) {
   const [propio, setPropio] = useState<number | null>(null);
   const controlado = alCambiarIndice !== undefined;
@@ -273,6 +276,17 @@ export function GraficoVelas({
             className="absolute inset-x-0 border-t border-dashed border-text-subtle/50"
             style={{ top: `${y(vela.cierre)}%` }}
           />
+          {referencia && referencia.valor >= minimo && referencia.valor <= maximo && (
+            <span
+              aria-hidden="true"
+              className="absolute inset-x-0 border-t-2 border-dotted border-text-muted"
+              style={{ top: `${y(referencia.valor)}%` }}
+            >
+              <span className="absolute left-0 -translate-y-full rounded-sm bg-bg/80 px-1 text-2xs font-medium text-text-muted">
+                {referencia.etiqueta}
+              </span>
+            </span>
+          )}
           {elegido !== null && (
             <span
               aria-hidden="true"

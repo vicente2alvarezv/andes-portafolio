@@ -3,13 +3,23 @@
 import { useEffect, useState } from "react";
 import {
   instantanea,
+  seMueve,
   sumarFoto,
   type Cotizaciones,
   type Instantanea,
 } from "@/lib/calculos/en-vivo";
 
-/** Cada cuánto se pregunta. Andes renueva cada 2 o 3 minutos: así un precio nuevo se ve al tiro. */
-export const CADA_SEGUNDOS = 30;
+/** Cada cuánto se pregunta con la bolsa en movimiento: un precio nuevo se ve en un segundo (P11). */
+export const CADA_SEGUNDOS = 1;
+/** Con la bolsa sin movimiento no llega nada nuevo: se pregunta menos, para no gastar de más. */
+export const CADA_SEGUNDOS_QUIETA = 30;
+
+/** Cada cuánto preguntar según la última respuesta: seguido solo si la bolsa se está moviendo. */
+export function pausaSegundos(cotizaciones: Cotizaciones | null, ahora: number): number {
+  return !cotizaciones || seMueve(cotizaciones.actualizadoEn, ahora)
+    ? CADA_SEGUNDOS
+    : CADA_SEGUNDOS_QUIETA;
+}
 /** Las fotos del día se guardan en este dispositivo, como los portafolios (regla 4). */
 const CLAVE_GUARDADO = "cumbre:en-vivo";
 
@@ -42,6 +52,8 @@ export interface EstadoEnVivo {
   referencia: Instantanea | null;
   /** Cuándo se consultó por última vez (ms), haya o no cambiado algo. */
   consultadoEn: number | null;
+  /** Cada cuántos segundos se está preguntando ahora (1 con la bolsa en movimiento). */
+  cadaSegundos: number;
   error: boolean;
 }
 
@@ -50,13 +62,14 @@ const INICIAL: EstadoEnVivo = {
   fotos: [],
   referencia: null,
   consultadoEn: null,
+  cadaSegundos: CADA_SEGUNDOS,
   error: false,
 };
 
 /**
- * Pregunta los precios cada 30 segundos mientras la página está a la vista y junta los que van
- * llegando. Pide siempre todas las acciones (el servidor no sabe cuáles mira la persona) y guarda
- * solo las de `claves`.
+ * Pregunta los precios cada segundo mientras la página está a la vista y la bolsa se mueve (cada
+ * 30 s si no), y junta los que van llegando. Pide siempre todas las acciones (el servidor no sabe
+ * cuáles mira la persona) y guarda solo las de `claves`.
  */
 export function useEnVivo(claves: readonly string[]): EstadoEnVivo {
   const lista = claves.join(",");
@@ -70,6 +83,7 @@ export function useEnVivo(claves: readonly string[]): EstadoEnVivo {
     let primera = true;
     let reloj: ReturnType<typeof setTimeout> | undefined;
     let control: AbortController | undefined;
+    let ultima: Cotizaciones | null = null;
 
     const consultar = async () => {
       control?.abort();
@@ -79,19 +93,27 @@ export function useEnVivo(claves: readonly string[]): EstadoEnVivo {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         const cotizaciones = (await r.json()) as Cotizaciones;
         if (!vivo) return;
+        ultima = cotizaciones;
         const foto = instantanea(cotizaciones, suyas);
         const guardadas = primera ? leerGuardadas() : null;
         primera = false;
+        const ahora = Date.now();
         setEstado((antes) => {
           const previas = guardadas ?? antes.fotos;
-          const fotos = foto ? sumarFoto(previas, foto) : previas;
-          guardar(fotos);
+          const sumadas = foto ? sumarFoto(previas, foto) : previas;
+          // Casi siempre no llega nada nuevo: se guarda (y se redibuja el gráfico) solo si cambió.
+          const nueva = sumadas.length !== previas.length || sumadas.at(-1) !== previas.at(-1);
+          if (nueva || guardadas) guardar(sumadas);
+          const mismas =
+            antes.cotizaciones?.actualizadoEn === cotizaciones.actualizadoEn &&
+            JSON.stringify(antes.cotizaciones?.precios) === JSON.stringify(cotizaciones.precios);
           return {
             ...antes,
-            cotizaciones,
-            fotos,
+            cotizaciones: mismas ? antes.cotizaciones : cotizaciones,
+            fotos: nueva || guardadas ? sumadas : antes.fotos,
             referencia: antes.referencia ?? foto,
-            consultadoEn: Date.now(),
+            consultadoEn: ahora,
+            cadaSegundos: pausaSegundos(cotizaciones, ahora),
             error: false,
           };
         });
@@ -105,7 +127,10 @@ export function useEnVivo(claves: readonly string[]): EstadoEnVivo {
     const programar = () => {
       clearTimeout(reloj);
       if (!vivo || document.visibilityState !== "visible") return;
-      reloj = setTimeout(() => void consultar().then(programar), CADA_SEGUNDOS * 1000);
+      reloj = setTimeout(
+        () => void consultar().then(programar),
+        pausaSegundos(ultima, Date.now()) * 1000,
+      );
     };
     const alCambiarVista = () => {
       if (document.visibilityState === "visible") void consultar().then(programar);

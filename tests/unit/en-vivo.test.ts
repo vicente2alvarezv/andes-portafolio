@@ -10,6 +10,7 @@ import {
   type Instantanea,
 } from "@/lib/calculos/en-vivo";
 import { calcularRecorrido } from "@/lib/calculos/recorrido";
+import { pausaSegundos } from "@/components/inversiones/useEnVivo";
 import type { PaqueteVelas, SerieVelas } from "@/lib/calculos/velas";
 
 const cotizaciones = (
@@ -88,6 +89,13 @@ describe("panel en vivo", () => {
     expect(seMueve("2026-12-07T14:40:00Z", ahora)).toBe(true);
     expect(seMueve("2026-12-07T14:00:00Z", ahora)).toBe(false);
     expect(seMueve(null, ahora)).toBe(false);
+  });
+
+  it("pregunta cada segundo con la bolsa en movimiento y cada 30 s sin movimiento", () => {
+    const ahora = Date.parse("2026-12-07T15:00:00Z");
+    expect(pausaSegundos(null, ahora)).toBe(1);
+    expect(pausaSegundos(cotizaciones({}, undefined, "2026-12-07T14:50:00Z"), ahora)).toBe(1);
+    expect(pausaSegundos(cotizaciones({}, undefined, "2026-12-07T13:00:00Z"), ahora)).toBe(30);
   });
 });
 

@@ -79,9 +79,9 @@ function hace(ms: number) {
 }
 
 function Estado({ envivo, ahora }: { envivo: EstadoEnVivo; ahora: number }) {
-  const { cotizaciones, consultadoEn, error } = envivo;
+  const { cotizaciones, consultadoEn, cadaSegundos, error } = envivo;
   const moviendose = cotizaciones && seMueve(cotizaciones.actualizadoEn, ahora);
-  const proxima = consultadoEn ? CADA_SEGUNDOS - (ahora - consultadoEn) / 1000 : null;
+  const proxima = consultadoEn ? cadaSegundos - (ahora - consultadoEn) / 1000 : null;
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted tabular-nums">
       <span
@@ -114,12 +114,15 @@ function Estado({ envivo, ahora }: { envivo: EstadoEnVivo; ahora: number }) {
       {error ? (
         <span className="text-negative">No respondió la última consulta: se reintenta sola.</span>
       ) : (
-        consultadoEn && (
+        consultadoEn &&
+        (cadaSegundos === CADA_SEGUNDOS ? (
+          <span>Revisa cada 1 segundo</span>
+        ) : (
           <span>
             Consultado hace {hace(ahora - consultadoEn)}
             {proxima !== null && proxima > 0 && ` · otra vez en ${Math.ceil(proxima)} s`}
           </span>
-        )
+        ))
       )}
     </p>
   );
@@ -414,8 +417,9 @@ export function PanelEnVivo(props: Props) {
 
             {vista === "hoy" && datos?.enDesarrollo && (
               <p className="text-sm text-text-muted">
-                El gráfico de hoy se arma con cada precio nuevo que llega (cada 2 o 3 minutos con la
-                bolsa abierta). Deja esta pantalla abierta y lo verás crecer.
+                El gráfico de hoy revisa los precios cada segundo y suma un punto con cada precio
+                nuevo que llega (Andes los renueva cada 2 o 3 minutos con la bolsa abierta). Deja
+                esta pantalla abierta y lo verás crecer.
               </p>
             )}
 

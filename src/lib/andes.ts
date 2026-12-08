@@ -78,11 +78,12 @@ export async function obtenerAcciones(): Promise<Acciones> {
 
 /**
  * Lo mismo, guardado menos rato: para el panel en vivo (P11). Andes renueva sus precios cada 2 o 3
- * minutos con la bolsa abierta; preguntando cada 30 s, un precio nuevo se ve apenas llega.
+ * minutos con la bolsa abierta; el panel pregunta cada segundo y aquí se guarda 5 s, así un precio
+ * nuevo se ve a los pocos segundos sin pedirle a Andes más de una vez cada 5 s.
  */
 export async function obtenerAccionesAlMinuto(): Promise<Acciones> {
   "use cache: remote";
-  cacheLife({ stale: 15, revalidate: 30, expire: 600 });
+  cacheLife({ stale: 5, revalidate: 5, expire: 600 });
   return pedirAcciones();
 }
 

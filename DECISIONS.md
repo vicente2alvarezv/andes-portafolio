@@ -190,3 +190,25 @@ verlos en toda la página, con detalle, como en TradingView.
   el celular), y una cruz que sigue el dedo con el precio a esa altura y la fecha del día marcado.
 - Las dos mezclas en grande van una bajo la otra, con la misma escala y la misma fecha marcada.
 - Los gráficos chicos crecieron un poco (de `h-44`/`h-40` a `h-52`).
+
+## P14. La portada es un video de la montaña de arena, y todo el sitio pasa a negro (2026-12-08)
+
+Después de siete rondas de prototipos, la persona eligió "Erosión E2": el riesgo como una montaña de
+partículas que pierde arena al sumar empresas, contado como un video con capítulos. Pidió aplicarlo en
+la portada y que el resto del sitio, gráficos incluidos, se vea igual.
+
+- `PeliculaRiesgo` (cliente) y `montana.ts` (canvas propio, sin librerías). Cinco capítulos: esto es el
+  riesgo, tiene dos partes, cada empresa se lleva arena, lo azul se queda, y Cumbre. Corre solo al
+  aparecer en pantalla, con tiempo para leer; pausa, barra de capítulos que se toca y flechas. Se eligió
+  video en vez de avanzar con el scroll porque en el celular el scroll no se entendía y cada persona lee
+  a otra velocidad.
+- Datos reales (`lib/pelicula.ts`): la montaña de 1 a 20 empresas es la curva de diversificación de la
+  bolsa chilena (P2), promedio de todas las combinaciones; lo azul es la covarianza media (el piso). El
+  último capítulo es el ejemplo de la portada (P3) en partes iguales y con Cumbre. Si Cumbre no baja la
+  variación total ese día, el capítulo cambia a "menos arena blanca" (riesgo propio): nunca dice algo que
+  los datos no muestran.
+- Las cifras se dicen en plata: "con $100 millones, tu plata se movía ± $X millones en un año típico".
+- Identidad nueva (reemplaza P4): negro `#05060a`, arena blanca, azul hielo `#7ea2ff` para lo que se toca
+  y para la mezcla de Cumbre en los gráficos, gris para partes iguales, y Geist en todo. Verde y rojo
+  siguen siendo solo subidas y bajadas. Todo sale de los tokens de `globals.css`.
+- El caso real antes y después (P10) baja a su propia sección, justo después del video.

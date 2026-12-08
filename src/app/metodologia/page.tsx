@@ -53,6 +53,12 @@ export default function Metodologia() {
           V/n + (1 − 1/n)·C. El piso, √C, es lo que comparten todas. La parte propia que se muestra
           es la fracción de la varianza sobre ese piso, para que las dos partes sumen 100%.
         </p>
+        <p>
+          El video de la portada dibuja esa misma curva de la bolsa chilena como una montaña de
+          arena: su altura es el riesgo al año por cada $100 millones, lo azul es el piso y lo
+          blanco que vuela al montón es el riesgo propio que se va al sumar empresas. Su último
+          capítulo usa las seis empresas del ejemplo, en partes iguales y con el reparto de Cumbre.
+        </p>
       </Bloque>
 
       <Bloque titulo="Cómo se reparte">

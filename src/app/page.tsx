@@ -5,10 +5,12 @@ import { Suspense, type ReactNode } from "react";
 import { AntesDespues } from "@/components/portada/AntesDespues";
 import { CurvaRiesgo } from "@/components/portada/CurvaRiesgo";
 import { EjemploCompleto, VistaPrevia } from "@/components/portada/Ejemplo";
+import { PeliculaRiesgo } from "@/components/portada/PeliculaRiesgo";
 import { RUTA_GUIA } from "@/config/mercados";
 import { ANDES_PUBLICO } from "@/config/site";
 import type { Recorrido } from "@/lib/calculos/recorrido";
 import { formatearFecha } from "@/lib/format";
+import { datosPelicula } from "@/lib/pelicula";
 import { intentarPortada, intentarRecorrido } from "@/lib/portada";
 import { cn } from "@/lib/utils";
 
@@ -127,43 +129,78 @@ const PROMESAS = [
 export default function Inicio() {
   return (
     <>
-      <section className="relative isolate overflow-hidden">
+      {/* Portada: el video de la montaña de arena (P14), con los datos reales de la semana. */}
+      <section className="relative isolate overflow-hidden pt-5 md:pt-8">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_60%_at_85%_10%,var(--brillo-1),transparent_70%),radial-gradient(45%_50%_at_10%_90%,var(--brillo-2),transparent_70%)]"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_45%_at_50%_0%,var(--brillo-1),transparent_70%)]"
         />
+        <div className={cn(CONTENEDOR, "flex flex-col items-center text-center")}>
+          <p className="rounded-full border border-border-strong bg-surface/60 px-3 py-1 text-xs font-medium text-text-muted md:px-3.5 md:py-1.5 md:text-sm">
+            Gratis · Sin cuenta · Acciones de Chile y EE.UU.
+          </p>
+          <h1 className="mt-3 max-w-4xl titulo text-[1.75rem] leading-[1.08] text-text md:mt-4 md:text-5xl md:leading-[1.04] lg:text-[3.5rem]">
+            Reparte tu plata para que una caída no se lleve todo.
+          </h1>
+          <p className="mt-3 hidden text-lg text-text-muted md:block md:text-xl">
+            Mira en 45 segundos qué es el riesgo y cómo se baja.
+          </p>
+        </div>
+        <Suspense
+          fallback={
+            <div className="mx-auto mt-5 max-w-6xl px-2.5 md:mt-6 md:px-6">
+              <Esqueleto alto="h-[max(28rem,calc(100svh-18rem))] md:h-[clamp(28rem,calc(100svh-24rem),42.5rem)]" />
+            </div>
+          }
+        >
+          <Datos>
+            {(p) => {
+              const datos = datosPelicula(p);
+              return datos && <PeliculaRiesgo datos={datos} />;
+            }}
+          </Datos>
+        </Suspense>
         <div
           className={cn(
             CONTENEDOR,
-            "grid items-center gap-12 pt-12 pb-16 md:pt-20 md:pb-24 lg:grid-cols-[1.1fr_1fr] lg:gap-16",
+            "flex flex-col items-stretch gap-3 pt-6 pb-12 sm:flex-row sm:justify-center md:pb-16",
           )}
         >
-          <div className="flex flex-col items-start gap-6">
-            <p className="rounded-full border border-border-strong bg-surface/60 px-3.5 py-1.5 text-sm font-medium text-text-muted">
-              Gratis · Sin cuenta · Acciones de Chile y EE.UU.
+          <Link
+            href={RUTA_GUIA}
+            className={cn(BOTON, "bg-primary text-primary-foreground hover:bg-primary/90")}
+          >
+            Arma tu portafolio
+            <ArrowRight aria-hidden="true" className="size-4.5" />
+          </Link>
+          <Link
+            href="#caso"
+            className={cn(BOTON, "border border-border-strong text-text hover:bg-surface-2")}
+          >
+            Ver un caso real
+          </Link>
+        </div>
+      </section>
+
+      <section
+        id="caso"
+        aria-labelledby="caso-titulo"
+        className="scroll-mt-20 border-t border-border py-16 md:py-24"
+      >
+        <div
+          className={cn(CONTENEDOR, "grid items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16")}
+        >
+          <div>
+            <p className="text-sm font-semibold tracking-wide text-primary uppercase">
+              Un caso real
             </p>
-            <h1 className="titulo text-5xl text-text md:text-6xl lg:text-7xl">
-              Reparte tu plata para que una caída no se lleve todo.
-            </h1>
-            <p className="max-w-xl text-lg text-text-muted md:text-xl md:leading-8">
-              Tú eliges las empresas y cuánto invertir. Nosotros calculamos qué parte poner en cada
-              una para bajar el riesgo que sí se puede evitar, con datos reales del mercado.
+            <h2 id="caso-titulo" className="mt-3 titulo text-4xl text-text md:text-5xl">
+              Mismas empresas, misma plata. Solo cambia el reparto.
+            </h2>
+            <p className="mt-5 max-w-xl text-lg text-text-muted">
+              Hace un año, Cumbre eligió un reparto para seis empresas grandes con lo que se sabía
+              entonces, y no lo tocó más. Así le fue, día a día, frente a partes iguales.
             </p>
-            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-              <Link
-                href={RUTA_GUIA}
-                className={cn(BOTON, "bg-primary text-primary-foreground hover:bg-primary/90")}
-              >
-                Arma tu portafolio
-                <ArrowRight aria-hidden="true" className="size-4.5" />
-              </Link>
-              <Link
-                href="#como-funciona"
-                className={cn(BOTON, "border border-border-strong text-text hover:bg-surface-2")}
-              >
-                Cómo funciona
-              </Link>
-            </div>
           </div>
           <Suspense fallback={<Esqueleto alto="h-[30rem]" />}>
             <Datos conRecorrido>

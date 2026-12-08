@@ -29,6 +29,20 @@ test("la portada explica el riesgo con datos reales", async ({ page }) => {
   await expect(page.getByText(/No es una recomendación/).first()).toBeVisible();
 });
 
+test("el video de la portada parte solo y se recorre por capítulos", async ({ page }) => {
+  await page.goto("/");
+  const video = page.getByRole("region", { name: /Video: qué es el riesgo/ });
+  await expect(video.getByRole("button", { name: "Pausar" })).toBeVisible({ timeout: 30_000 });
+  await expect(video.getByRole("heading", { name: "Esto es el riesgo." })).toBeVisible();
+  await expect(video).toContainText(/± \$\d+,\d millones/);
+  await video.getByRole("button", { name: /^Capítulo 3:/ }).click();
+  await expect(video.getByRole("heading", { name: /se lleva arena/ })).toBeVisible();
+  await video.getByRole("button", { name: /^Capítulo 5:/ }).click();
+  await expect(video.getByRole("heading", { name: /^Con Cumbre/ })).toBeVisible();
+  await video.getByRole("button", { name: "Pausar" }).click();
+  await expect(video.getByRole("button", { name: "Reproducir" })).toBeVisible();
+});
+
 for (const ruta of ["/", "/portafolio", "/metodologia"]) {
   test(`${ruta} no tiene desplazamiento horizontal`, async ({ page }) => {
     await page.goto(ruta);

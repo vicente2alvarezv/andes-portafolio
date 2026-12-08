@@ -100,11 +100,13 @@ deja fuera y lo dice.
 7. El correo y los datos personales de la persona no salen a servicios externos. Usa lenguaje neutro
    (ellos/elles o sin pronombre) al referirte a la persona.
 
-## Diseño (congelado: la persona eligió Cumbre el 2026-12-06)
+## Diseño (congelado: la persona eligió el estilo "Erosión" el 2026-12-08, P14)
 
-- Tinta azul profunda (`--bg` oklch 0.145 0.02 275), acento ámbar de amanecer (`--accent` oklch 0.84
-  0.13 72) solo para lo que se toca, Plus Jakarta Sans en todo, títulos con la utilidad `titulo`. Tokens
-  en `src/app/globals.css`. No cambies la identidad sin que la persona lo pida.
+- Negro profundo (`--bg` #05060a), arena blanca y azul hielo (`--accent` #7ea2ff) para lo que se toca y
+  para la mezcla de Cumbre en los gráficos; gris para partes iguales. Geist en todo, títulos con la
+  utilidad `titulo`. Tokens en `src/app/globals.css`. No cambies la identidad sin que la persona lo pida.
+- La portada es un video de la montaña de arena (`PeliculaRiesgo`): no lo cambies por algo que avance con
+  el scroll (en el celular no se entendía).
 - Celular primero: la mayoría entra desde el teléfono. Nada depende del hover, botones de 44 px o más,
   cero desplazamiento lateral entre 320 y 1440 px.
 - Para decisiones visuales nuevas, decide tú y aplica (ver "Cómo trabajar con la persona"). Entrega

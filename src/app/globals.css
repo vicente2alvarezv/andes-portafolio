@@ -5,42 +5,45 @@
 /* ------------------------------------------------------------------ */
 /* Tokens semánticos. Texto con contraste WCAG AA (≥ 4,5:1) sobre --bg, */
 /* --surface y --surface-2. Verde y rojo son solo subidas y bajadas;     */
-/* el acento ámbar es el color de lo que se puede tocar.                 */
+/* el acento azul hielo es el color de lo que se puede tocar.            */
 /* ------------------------------------------------------------------ */
 
-/* Cumbre: tinta profunda y luz de amanecer (P4). */
+/* Cumbre: negro profundo, arena blanca y azul hielo, como el video de la portada (P14). */
 :root {
   color-scheme: dark;
 
-  --bg: oklch(0.145 0.02 275);
-  --surface: oklch(0.18 0.022 275);
-  --surface-2: oklch(0.215 0.024 275);
-  --surface-3: oklch(0.255 0.026 275);
-  --border: oklch(1 0 0 / 0.08);
-  --border-strong: oklch(1 0 0 / 0.14);
+  --bg: #05060a;
+  --surface: #0b0d13;
+  --surface-2: #121622;
+  --surface-3: #1a1f2b;
+  --border: rgb(255 255 255 / 0.08);
+  --border-strong: rgb(255 255 255 / 0.14);
 
-  --text: oklch(0.965 0.008 275);
-  --text-muted: oklch(0.75 0.018 275);
-  --text-subtle: oklch(0.65 0.018 275);
+  --text: #f3f5f9;
+  --text-muted: #a3abba;
+  --text-subtle: #8a93a5;
 
-  --positive: oklch(0.76 0.15 155);
-  --negative: oklch(0.71 0.17 22);
-  --neutral: oklch(0.64 0.015 275);
-  --positive-soft: oklch(0.76 0.15 155 / 0.14);
-  --negative-soft: oklch(0.71 0.17 22 / 0.14);
+  --positive: #3fd68f;
+  --negative: #ff7d8c;
+  --neutral: #9aa3b2;
+  --positive-soft: rgb(63 214 143 / 0.14);
+  --negative-soft: rgb(255 125 140 / 0.14);
 
-  --accent: oklch(0.84 0.13 72);
-  --accent-foreground: oklch(0.18 0.03 60);
-  --accent-soft: oklch(0.84 0.13 72 / 0.14);
+  /* Azul hielo: lo que se toca y la mezcla de Cumbre en los gráficos. */
+  --accent: #7ea2ff;
+  --accent-foreground: #05060a;
+  --accent-soft: rgb(126 162 255 / 0.14);
+  /* Para texto destacado sobre negro (lo azul de la montaña). */
+  --hielo: #9db8ff;
 
-  --serie-2: oklch(0.72 0.14 290);
-  --brillo-1: oklch(0.6 0.17 290 / 0.35);
-  --brillo-2: oklch(0.78 0.14 60 / 0.22);
+  --serie-2: #c9cfdb;
+  --brillo-1: rgb(84 132 255 / 0.22);
+  --brillo-2: rgb(126 162 255 / 0.12);
 
-  --fuente-texto: var(--font-jakarta);
-  --fuente-titulo: var(--font-jakarta);
-  --titulo-peso: 700;
-  --titulo-espaciado: -0.035em;
+  --fuente-texto: var(--font-geist);
+  --fuente-titulo: var(--font-geist);
+  --titulo-peso: 600;
+  --titulo-espaciado: -0.045em;
 
   --radius: 0.875rem;
 }
@@ -81,6 +84,7 @@
   --color-positive-soft: var(--positive-soft);
   --color-negative-soft: var(--negative-soft);
   --color-accent-soft: var(--accent-soft);
+  --color-hielo: var(--hielo);
 
   /* shadcn usa "accent" como fondo de hover, no como color de marca:
      el acento de Andes se usa en Tailwind como `primary`. */

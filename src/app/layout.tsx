@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Geist, JetBrains_Mono } from "next/font/google";
 import { Footer } from "@/components/sitio/Footer";
 import { Header } from "@/components/sitio/Header";
 import { SITE } from "@/config/site";
@@ -10,8 +10,8 @@ const mono = JetBrains_Mono({
   subsets: ["latin"],
   display: "swap",
 });
-const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
+const geist = Geist({
+  variable: "--font-geist",
   subsets: ["latin"],
   display: "swap",
 });
@@ -25,14 +25,14 @@ export const metadata: Metadata = {
   applicationName: SITE.nombre,
 };
 
-export const viewport: Viewport = { themeColor: "#0b0b17" };
+export const viewport: Viewport = { themeColor: "#05060a" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es-CL"
       suppressHydrationWarning
-      className={[jakarta, mono].map((f) => f.variable).join(" ")}
+      className={[geist, mono].map((f) => f.variable).join(" ")}
     >
       <body className="flex min-h-dvh flex-col">
         <a

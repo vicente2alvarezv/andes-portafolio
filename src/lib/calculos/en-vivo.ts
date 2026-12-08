@@ -12,6 +12,7 @@ import type { PaqueteVelas } from "./velas";
 export interface Cotizaciones {
   /** Hora (ISO) del precio más reciente. */
   actualizadoEn: string | null;
+  /** Retraso de las acciones chilenas; las de EE.UU. llegan al momento. */
   retrasoMinutos: number;
   dolar: { valor: number | null; variacion: number | null };
   /** Por clave `chile:TICKER`: precio en su moneda y variación desde el cierre anterior. */

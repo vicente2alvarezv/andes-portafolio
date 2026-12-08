@@ -106,10 +106,7 @@ function Estado({ envivo, ahora }: { envivo: EstadoEnVivo; ahora: number }) {
         {moviendose ? "En vivo" : "Bolsa sin movimiento"}
       </span>
       {cotizaciones?.actualizadoEn && (
-        <span>
-          Último precio {formatearHora(cotizaciones.actualizadoEn)}
-          {cotizaciones.retrasoMinutos > 0 && ` (${cotizaciones.retrasoMinutos} min de retraso)`}
-        </span>
+        <span>Último precio {formatearHora(cotizaciones.actualizadoEn)}</span>
       )}
       {error ? (
         <span className="text-negative">No respondió la última consulta: se reintenta sola.</span>
@@ -427,10 +424,11 @@ export function PanelEnVivo(props: Props) {
             <Acciones {...props} envivo={envivo} />
 
             <p className="text-xs text-text-subtle">
-              Precios de Yahoo Finance vía Andes Screener, con hasta{" "}
-              {envivo.cotizaciones?.retrasoMinutos ?? 20} min de retraso. Las acciones de EE.UU. se
-              pasan a pesos con el dólar de ahora. Describe lo que pasó: no proyecta nada ni
-              recomienda comprar o vender.
+              Precios de Yahoo Finance vía Andes Screener.
+              {props.claves.some((c) => c.startsWith("chile:")) &&
+                ` Las acciones chilenas llegan con unos ${envivo.cotizaciones?.retrasoMinutos || 20} min de retraso; las de EE.UU., al momento.`}{" "}
+              Las acciones de EE.UU. se pasan a pesos con el dólar de ahora. Describe lo que pasó:
+              no proyecta nada ni recomienda comprar o vender.
             </p>
           </div>
         )}

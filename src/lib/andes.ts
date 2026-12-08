@@ -107,7 +107,8 @@ async function pedirAcciones(extra = ""): Promise<Acciones> {
         .filter((f): f is string => f !== null)
         .sort()
         .at(-1) ?? null,
-    fuente: grupos[0]!.fuente,
+    // El retraso que se muestra es el de Chile: Yahoo da las de EE.UU. al momento.
+    fuente: (grupos.find((g) => g.mercado === "chile") ?? grupos[0]!).fuente,
   };
 }
 

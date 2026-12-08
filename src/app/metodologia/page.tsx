@@ -31,8 +31,9 @@ export default function Metodologia() {
           <a href={ANDES_PUBLICO} className="font-medium text-text underline underline-offset-4">
             Andes Screener
           </a>
-          , que los toma de Yahoo Finance (fuente no oficial, con hasta 20 minutos de retraso) y
-          repara los días sin transacciones de la bolsa chilena.
+          , que los toma de Yahoo Finance (fuente no oficial: los de EE.UU. llegan al momento y los
+          de Chile con unos 20 minutos de retraso) y repara los días sin transacciones de la bolsa
+          chilena.
         </p>
         <p>
           Se usan retornos semanales de viernes a viernes, con dividendos, durante casi tres años.

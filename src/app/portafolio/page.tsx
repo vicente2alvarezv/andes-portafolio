@@ -34,8 +34,8 @@ async function Datos() {
     <>
       <MisInversiones acciones={acciones} dolar={dolar} valorDolar={valorDolar} />
       <p className="mt-8 text-sm text-text-subtle">
-        Precios de {fuente.nombre} vía Andes Screener, con hasta {fuente.retrasoMinutos} min de
-        retraso
+        Precios de {fuente.nombre} vía Andes Screener: los de EE.UU. al momento y los de Chile con
+        unos {fuente.retrasoMinutos || 20} min de retraso
         {actualizadoEn ? ` · actualizado ${formatearFechaHora(actualizadoEn)}` : ""}.
       </p>
     </>

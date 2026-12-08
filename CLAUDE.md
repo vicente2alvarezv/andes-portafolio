@@ -103,8 +103,8 @@ deja fuera y lo dice.
   en `src/app/globals.css`. No cambies la identidad sin que la persona lo pida.
 - Celular primero: la mayoría entra desde el teléfono. Nada depende del hover, botones de 44 px o más,
   cero desplazamiento lateral entre 320 y 1440 px.
-- Para decisiones visuales nuevas, muestra 2 a 4 alternativas (capturas sobre el sitio real) antes de
-  aplicar. Entrega siempre con capturas a 390 px y 1440 px.
+- Para decisiones visuales nuevas, decide tú y aplica (ver "Cómo trabajar con la persona"). Entrega
+  siempre con capturas a 390 px y 1440 px.
 
 ## Cómo trabajar con la persona
 
@@ -112,6 +112,14 @@ deja fuera y lo dice.
   y sin jerga: qué cambió y dónde se ve. Lo técnico va en el código y los commits.
 - Le gusta que se avance con iniciativa ("cookea"), pero pregunta antes de lo irreversible: publicar,
   borrar datos, pagar o crear cuentas.
+- **Aplica los cambios sin preguntar** (lo pidió el 2026-12-07, para Cumbre y Andes): si pide o comenta
+  algo, hazlo. Esto reemplaza mostrar alternativas antes de decidir, salvo que de verdad no se pueda
+  decidir sin ella. Publicar sigue pidiendo su sí.
+- **Al terminar, un punteo específico de todo lo que cambiaste**: qué y dónde se ve, y qué no quedó
+  hecho o probado.
+- **Antes de trabajar, revisa lo que cambiaron otras sesiones**: `git fetch` y `git log` aquí y en
+  `C:\Users\vicho\dev\andes-screener`, más el sitio publicado. Un cambio en Andes puede cambiar lo que
+  muestra Cumbre (pasó con las velas chilenas, que ahora llegan solo con el cierre).
 - Manda capturas con SendUserFile. Di con honestidad qué quedó probado y qué no.
 
 ## Código

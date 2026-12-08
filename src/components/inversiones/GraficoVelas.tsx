@@ -125,7 +125,15 @@ export interface PropsGraficoVelas {
   soloCierre?: boolean;
   /** Línea horizontal de referencia (el precio al que compró la persona), si cae en el rango. */
   referencia?: { valor: number; etiqueta: string };
+  /**
+   * A pantalla completa: más líneas de guía, fechas a lo largo del eje y una cruz que sigue el dedo
+   * con el precio a esa altura (como en TradingView).
+   */
+  grande?: boolean;
 }
+
+/** Cuántas fechas se rotulan abajo en el modo grande (en el celular, una sí y una no). */
+const FECHAS_GRANDE = 5;
 
 /**
  * Gráfico de velas o barras diarias con volumen, al estilo de TradingView. La leyenda muestra la
@@ -143,8 +151,11 @@ export function GraficoVelas({
   alto = "h-44",
   soloCierre = false,
   referencia,
+  grande = false,
 }: PropsGraficoVelas) {
   const [propio, setPropio] = useState<number | null>(null);
+  /** Altura del dedo o el mouse, en % del panel (solo en el modo grande). */
+  const [cursorY, setCursorY] = useState<number | null>(null);
   const controlado = alCambiarIndice !== undefined;
   const elegido = controlado ? (indice ?? null) : propio;
   const elegir = (i: number | null) => (controlado ? alCambiarIndice(i) : setPropio(i));
@@ -155,7 +166,12 @@ export function GraficoVelas({
   const [minimo, maximo] = rango ?? rangoDeVelas(velas);
   const y = (v: number) =>
     PRECIO_ARRIBA + (1 - (v - minimo) / (maximo - minimo)) * (PRECIO_ABAJO - PRECIO_ARRIBA);
-  const marcas = marcasDeEje(minimo, maximo).filter((m) => m >= minimo && m <= maximo);
+  const marcas = marcasDeEje(minimo, maximo, grande ? 8 : 4).filter(
+    (m) => m >= minimo && m <= maximo,
+  );
+  /** De vuelta: la altura (en %) a precio. */
+  const precioEn = (pct: number) =>
+    minimo + (1 - (pct - PRECIO_ARRIBA) / (PRECIO_ABAJO - PRECIO_ARRIBA)) * (maximo - minimo);
   const mayorVolumen = Math.max(0, ...velas.map((v) => v.volumen ?? 0));
   const conVolumen = mayorVolumen > 0;
   // Si la mayoría de los días llegó solo con el cierre (pasa en Chile), una línea de cierres se lee
@@ -183,7 +199,24 @@ export function GraficoVelas({
     const caja = e.currentTarget.getBoundingClientRect();
     const parte = (e.clientX - caja.left) / caja.width;
     elegir(Math.max(0, Math.min(ultimo, Math.floor(parte * n))));
+    if (grande) setCursorY(((e.clientY - caja.top) / caja.height) * 100);
   };
+  const salir = () => {
+    elegir(null);
+    setCursorY(null);
+  };
+  // La cruz horizontal solo vale dentro de la zona de precios (no sobre el volumen).
+  const conCruz =
+    grande &&
+    elegido !== null &&
+    cursorY !== null &&
+    cursorY >= PRECIO_ARRIBA &&
+    cursorY <= PRECIO_ABAJO;
+  const fechasAbajo = grande
+    ? Array.from({ length: Math.min(FECHAS_GRANDE, n) }, (_, k) =>
+        Math.round((k * ultimo) / Math.max(1, Math.min(FECHAS_GRANDE, n) - 1)),
+      )
+    : [];
   const teclado = (e: KeyboardEvent) => {
     const paso = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
     if (!paso) return;
@@ -203,7 +236,10 @@ export function GraficoVelas({
     <div>
       <p
         aria-live="polite"
-        className="flex min-h-10 flex-wrap items-baseline gap-x-2.5 text-xs text-text-muted tabular-nums"
+        className={cn(
+          "flex min-h-10 flex-wrap items-baseline text-text-muted tabular-nums",
+          grande ? "gap-x-4 text-sm md:text-base" : "gap-x-2.5 text-xs",
+        )}
       >
         <span className="font-medium text-text-muted">{fechaCorta(vela.fecha)}</span>
         {soloCierre || (vela.apertura === null && vela.maximo === null) ? (
@@ -239,9 +275,9 @@ export function GraficoVelas({
           className="relative min-w-0 flex-1 cursor-crosshair rounded-sm outline-offset-4"
           onPointerMove={mover}
           onPointerDown={mover}
-          onPointerLeave={(e) => e.pointerType === "mouse" && elegir(null)}
+          onPointerLeave={(e) => e.pointerType === "mouse" && salir()}
           onKeyDown={teclado}
-          onBlur={() => elegir(null)}
+          onBlur={salir}
         >
           {marcas.map((m) => (
             <span
@@ -249,6 +285,14 @@ export function GraficoVelas({
               aria-hidden="true"
               className="absolute inset-x-0 h-px bg-border"
               style={{ top: `${y(m)}%` }}
+            />
+          ))}
+          {fechasAbajo.map((k) => (
+            <span
+              key={k}
+              aria-hidden="true"
+              className="absolute inset-y-0 w-px bg-border/70"
+              style={{ left: `${x(k)}%` }}
             />
           ))}
           <svg
@@ -310,14 +354,36 @@ export function GraficoVelas({
           {elegido !== null && (
             <span
               aria-hidden="true"
-              className="absolute inset-y-0 w-px bg-text-subtle/60"
+              className={cn(
+                "absolute inset-y-0 w-px",
+                grande ? "border-l border-dashed border-text-muted/70" : "bg-text-subtle/60",
+              )}
               style={{ left: `${x(i)}%` }}
             />
+          )}
+          {conCruz && (
+            <span
+              aria-hidden="true"
+              className="absolute inset-x-0 border-t border-dashed border-text-muted/70"
+              style={{ top: `${cursorY}%` }}
+            />
+          )}
+          {grande && elegido !== null && (
+            <span
+              aria-hidden="true"
+              className="absolute bottom-0 z-10 -translate-x-1/2 translate-y-full rounded-sm bg-surface-3 px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-text"
+              style={{ left: `${x(i)}%` }}
+            >
+              {fechaCorta(vela.fecha)}
+            </span>
           )}
         </div>
         <div
           aria-hidden="true"
-          className="relative w-13 shrink-0 text-2xs text-text-subtle tabular-nums"
+          className={cn(
+            "relative shrink-0 text-text-subtle tabular-nums",
+            grande ? "w-18 text-xs" : "w-13 text-2xs",
+          )}
         >
           {marcas
             // La etiqueta del cierre manda: se esconden las del eje que quedarían debajo.
@@ -336,16 +402,49 @@ export function GraficoVelas({
           >
             {formatearEje(vela.cierre)}
           </span>
+          {conCruz && (
+            <span
+              className="absolute -left-1 z-20 -translate-y-1/2 rounded-sm bg-text px-1 py-px font-semibold whitespace-nowrap text-bg"
+              style={{ top: `${cursorY}%` }}
+            >
+              {formatearEje(precioEn(cursorY!))}
+            </span>
+          )}
         </div>
       </div>
-      <div
-        aria-hidden="true"
-        className="mt-1 flex justify-between pr-14.5 text-2xs text-text-subtle tabular-nums"
-      >
-        <span>{fechaCorta(velas[0]!.fecha)}</span>
-        {n > 20 && <span>{fechaCorta(velas[Math.floor(ultimo / 2)]!.fecha)}</span>}
-        <span>{fechaCorta(velas[ultimo]!.fecha)}</span>
-      </div>
+      {grande ? (
+        <div
+          aria-hidden="true"
+          className="relative mt-1.5 mr-19.5 h-4 text-xs text-text-subtle tabular-nums"
+        >
+          {fechasAbajo.map((k, j) => (
+            <span
+              key={k}
+              className={cn(
+                "absolute whitespace-nowrap",
+                j % 2 === 1 && "max-sm:hidden",
+                j === 0
+                  ? ""
+                  : j === fechasAbajo.length - 1
+                    ? "-translate-x-full"
+                    : "-translate-x-1/2",
+              )}
+              style={{ left: `${x(k)}%` }}
+            >
+              {fechaCorta(velas[k]!.fecha)}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <div
+          aria-hidden="true"
+          className="mt-1 flex justify-between pr-14.5 text-2xs text-text-subtle tabular-nums"
+        >
+          <span>{fechaCorta(velas[0]!.fecha)}</span>
+          {n > 20 && <span>{fechaCorta(velas[Math.floor(ultimo / 2)]!.fecha)}</span>}
+          <span>{fechaCorta(velas[ultimo]!.fecha)}</span>
+        </div>
+      )}
     </div>
   );
 }

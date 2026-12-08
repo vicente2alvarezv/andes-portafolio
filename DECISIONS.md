@@ -174,3 +174,19 @@ La persona pidió poder combinar en Cumbre los fondos mutuos que muestra Andes.
   su ficha en Andes, donde están los bonos, los depósitos y los otros fondos.
 - Nombres: el largo sin "Fondo mutuo" (`Banchile Selección Acciones Chilenas`), porque el corto de la
   AAFM viene abreviado. El buscador acepta varias palabras en cualquier orden.
+
+## P13. Cada gráfico de Mi portafolio se abre a pantalla completa (2026-12-08)
+
+A la persona los gráficos le parecían chicos: pidió poder apretar cada acción y el portafolio para
+verlos en toda la página, con detalle, como en TradingView.
+
+- `PantallaCompleta` es un botón que abre un `<dialog>` modal (Esc o la X lo cierran). El contenido se
+  arma recién al abrir. Lo usan cada tarjeta de "Tus acciones, día a día" (botón con ícono) y "Las dos
+  mezclas" (botón "Ampliar").
+- Una acción en grande: precio grande con su cambio en el periodo, periodo y tipo propios, botones para
+  pasar a las otras acciones del portafolio sin cerrar, el gráfico a más de media pantalla y abajo
+  máximo, mínimo, cambio, peor caída y volumen promedio del periodo.
+- `GraficoVelas` tiene un modo `grande`: más líneas de guía, cinco fechas a lo largo del eje (tres en
+  el celular), y una cruz que sigue el dedo con el precio a esa altura y la fecha del día marcado.
+- Las dos mezclas en grande van una bajo la otra, con la misma escala y la misma fecha marcada.
+- Los gráficos chicos crecieron un poco (de `h-44`/`h-40` a `h-52`).

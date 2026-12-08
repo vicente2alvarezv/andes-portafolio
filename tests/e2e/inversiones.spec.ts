@@ -240,6 +240,43 @@ test("un gráfico diario por acción, con velas o barras y periodo", async ({ pa
   expect(ancho).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
 
+test("cada acción y las dos mezclas se abren a pantalla completa", async ({ page }) => {
+  await page.addInitScript(
+    (p) => localStorage.setItem("andes:portafolios", JSON.stringify(p)),
+    DOS_ACCIONES,
+  );
+  const errores: string[] = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await page.goto("/portafolio");
+  const seccion = page.getByRole("region", { name: "Tus acciones, día a día" });
+  await expect(seccion.getByRole("article")).toHaveCount(2, { timeout: 90_000 });
+
+  await seccion.getByRole("button", { name: "Ver Falabella en pantalla completa" }).click();
+  const grande = page.getByRole("dialog", { name: "Tus acciones en grande" });
+  await expect(grande).toBeVisible();
+  await expect(grande.getByRole("application")).toHaveAccessibleName(/Falabella, en grande/);
+  await expect(grande.getByText("Máximo", { exact: true })).toBeVisible();
+  // Se pasa a la otra acción del portafolio sin cerrar.
+  await grande
+    .getByRole("group", { name: "Acción" })
+    .getByRole("button", { name: "Apple" })
+    .click();
+  await expect(grande.getByRole("application")).toHaveAccessibleName(/Apple, en grande/);
+  await grande.getByRole("group", { name: "Periodo" }).getByRole("button", { name: "1A" }).click();
+  await expect(grande).toContainText("en 1 año");
+  await grande.getByRole("application").focus();
+  await page.keyboard.press("ArrowLeft");
+  await grande.getByRole("button", { name: "Cerrar" }).click();
+  await expect(grande).toBeHidden();
+
+  await page.getByRole("button", { name: "Ampliar las dos mezclas" }).click();
+  const mezclas = page.getByRole("dialog", { name: "Las dos mezclas, día a día" });
+  await expect(mezclas.getByRole("figure")).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  await expect(mezclas).toBeHidden();
+  expect(errores).toEqual([]);
+});
+
 test("número de acciones, precio de compra con coma y ganancia desde la compra", async ({
   page,
 }) => {

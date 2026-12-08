@@ -19,6 +19,7 @@ import {
 import { cn } from "@/lib/utils";
 import { fechaCorta, GraficoVelas, rangoDeVelas } from "./GraficoVelas";
 import { Opciones } from "./Opciones";
+import { PantallaCompleta } from "./PantallaCompleta";
 import type { EstadoVelas } from "./useVelas";
 import { OPCIONES_PERIODO } from "./VelasAcciones";
 
@@ -26,20 +27,25 @@ import { OPCIONES_PERIODO } from "./VelasAcciones";
 const pesosCortos = (v: number) =>
   v >= 1e6 ? `${formatearNumero(v / 1e6, 2)} M` : formatearNumero(v, v >= 1000 ? 0 : 2);
 
-function Mezclas({
-  paquete,
-  claves,
-  mezclas,
-  total,
-  nombreDe,
-}: {
+interface PropsMezclas {
   paquete: PaqueteVelas;
   claves: readonly string[];
   mezclas: readonly { nombre: string; pesos: readonly number[]; clase: string }[];
   total: number;
   nombreDe: (clave: string) => string;
+}
+
+function Mezclas({
+  grande = false,
+  periodoInicial = "1A",
+  ...props
+}: PropsMezclas & {
+  /** A pantalla completa: un gráfico bajo el otro, altos y con la cruz de precio. */
+  grande?: boolean;
+  periodoInicial?: Periodo;
 }) {
-  const [periodo, setPeriodo] = useState<Periodo>("1A");
+  const { paquete, claves, mezclas, total, nombreDe } = props;
+  const [periodo, setPeriodo] = useState<Periodo>(periodoInicial);
   const [indice, setIndice] = useState<number | null>(null);
   const desde = inicioPeriodo(paquete.fechas, periodo);
   // Sin montos, se parte de 1 y se muestra cuánto cambió en %.
@@ -75,9 +81,19 @@ function Mezclas({
   return (
     <div className="@container flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h3 className="text-md font-semibold text-text">Las dos mezclas, día a día</h3>
-          <p className="mt-0.5 text-sm text-text-muted">
+        <div className="min-w-0 flex-1">
+          {!grande && (
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="text-md font-semibold text-text">Las dos mezclas, día a día</h3>
+              <PantallaCompleta
+                titulo="Las dos mezclas, día a día"
+                etiquetaBoton="Ampliar las dos mezclas"
+              >
+                {() => <Mezclas {...props} grande periodoInicial={periodo} />}
+              </PantallaCompleta>
+            </div>
+          )}
+          <p className={cn("text-text-muted", grande ? "text-md" : "mt-0.5 text-sm")}>
             {total > 0
               ? `Si hubieras puesto tus ${formatearPrecio(total, "CLP", 0)} el ${fechaCorta(listas[0]!.velas[0]!.fecha)}, repartidos de cada forma. No es lo que ganaste ni perdiste tú: eso depende de cuándo compraste.`
               : `Cuánto subió o bajó cada mezcla desde el ${fechaCorta(listas[0]!.velas[0]!.fecha)}.`}
@@ -90,12 +106,23 @@ function Mezclas({
           alCambiar={setPeriodo}
         />
       </div>
-      <div className="grid gap-5 @2xl:grid-cols-2">
+      <div className={cn("grid gap-5", !grande && "@2xl:grid-cols-2")}>
         {listas.map((s) => {
           const resumen = resumirVelas(s.velas)!;
           return (
-            <figure key={s.nombre} className="min-w-0">
-              <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+            <figure
+              key={s.nombre}
+              className={cn(
+                "min-w-0",
+                grande && "rounded-xl border border-border bg-surface p-3 md:p-4",
+              )}
+            >
+              <figcaption
+                className={cn(
+                  "flex flex-wrap items-baseline justify-between gap-x-3",
+                  grande ? "text-md" : "text-sm",
+                )}
+              >
                 <span className="flex items-center gap-2 font-semibold text-text">
                   <span aria-hidden="true" className={cn("h-2 w-5 rounded-r-sm", s.clase)} />
                   {s.nombre}
@@ -115,9 +142,10 @@ function Mezclas({
                 alCambiarIndice={setIndice}
                 formatear={formatear}
                 formatearEje={formatearEje}
-                etiqueta={`${s.nombre}: valor diario del portafolio`}
-                alto="h-40"
+                etiqueta={`${s.nombre}: valor diario del portafolio${grande ? ", en grande" : ""}`}
+                alto={grande ? "h-[max(15rem,34dvh)]" : "h-52"}
                 soloCierre
+                grande={grande}
               />
             </figure>
           );

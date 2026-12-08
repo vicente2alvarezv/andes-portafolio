@@ -6,6 +6,8 @@
  * No se inventa ningún punto entre dos consultas: cada punto es un precio que de verdad llegó.
  */
 
+import type { PaqueteVelas } from "./velas";
+
 /** Lo que responde `/api/cotizaciones`: todas las acciones, para no revelar cuáles mira cada uno. */
 export interface Cotizaciones {
   /** Hora (ISO) del precio más reciente. */
@@ -139,4 +141,67 @@ const MINUTOS_SIN_MOVIMIENTO = 45;
 export function seMueve(actualizadoEn: string | null, ahora: number): boolean {
   if (!actualizadoEn) return false;
   return ahora - Date.parse(actualizadoEn) < MINUTOS_SIN_MOVIMIENTO * 60_000;
+}
+
+/** Diferencia aceptada entre el cierre anterior del precio de ahora y el del paquete diario. */
+const TOLERANCIA_CIERRE = 0.005;
+
+/**
+ * El paquete diario con la vela de hoy armada con los precios de ahora, para que los gráficos día a
+ * día (cada acción, las dos mezclas) se muevan con cada precio que llega. Pura.
+ *
+ * - Hoy es el día (en Chile) del último precio. Si el paquete ya trae hoy, se pisa su cierre y se
+ *   estira su máximo o mínimo; si no, se agrega el día con solo el cierre (sin apertura: no se sabe).
+ * - Un precio entra solo si su cierre anterior (precio ÷ (1 + variación)) calza con el último cierre
+ *   del paquete antes de hoy: así no se anota como de hoy un precio que es de la jornada anterior
+ *   (pasa con las acciones chilenas antes de que transen).
+ * - Los fondos no tienen precio en vivo: quedan como están.
+ */
+export function velasConHoy(paquete: PaqueteVelas, c: Cotizaciones | null): PaqueteVelas {
+  if (!c?.actualizadoEn || paquete.fechas.length === 0) return paquete;
+  const hoy = diaEnChile(c.actualizadoEn);
+  const ultima = paquete.fechas.at(-1)!;
+  if (hoy < ultima) return paquete;
+  const agrega = hoy > ultima;
+  const k = agrega ? paquete.fechas.length : paquete.fechas.length - 1;
+  const acciones: PaqueteVelas["acciones"] = {};
+  let cambio = false;
+  for (const [clave, s] of Object.entries(paquete.acciones)) {
+    const [precio, variacion] = c.precios[clave] ?? [null, null];
+    const serie = agrega
+      ? {
+          ...s,
+          apertura: [...s.apertura, null],
+          maximo: [...s.maximo, null],
+          minimo: [...s.minimo, null],
+          cierre: [...s.cierre, null],
+          volumen: [...s.volumen, null],
+        }
+      : s;
+    acciones[clave] = serie;
+    if (precio == null || variacion == null || !(precio > 0)) continue;
+    const anterior = serie.cierre.slice(0, k).findLast((v) => v != null);
+    if (anterior == null || Math.abs(precio / (1 + variacion) / anterior - 1) > TOLERANCIA_CIERRE)
+      continue;
+    const maximo = serie.maximo[k];
+    const minimo = serie.minimo[k];
+    const conHoy = (lista: (number | null)[], valor: number | null) =>
+      lista.map((v, i) => (i === k ? valor : v));
+    acciones[clave] = {
+      ...serie,
+      cierre: conHoy(serie.cierre, precio),
+      maximo: conHoy(serie.maximo, maximo == null ? null : Math.max(maximo, precio)),
+      minimo: conHoy(serie.minimo, minimo == null ? null : Math.min(minimo, precio)),
+    };
+    cambio = true;
+  }
+  if (!cambio) return paquete;
+  const dolar = agrega ? [...paquete.dolar, null] : [...paquete.dolar];
+  if (c.dolar.valor && c.dolar.valor > 0) dolar[k] = c.dolar.valor;
+  return {
+    hasta: hoy,
+    fechas: agrega ? [...paquete.fechas, hoy] : paquete.fechas,
+    dolar,
+    acciones,
+  };
 }

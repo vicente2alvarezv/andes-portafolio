@@ -8,6 +8,7 @@ import { EnlaceAccion } from "@/components/mercado/EnlaceAccion";
 import { claseVariacion, Variacion } from "@/components/mercado/Variacion";
 import { INVERSIONES, RUTA_GUIA } from "@/config/mercados";
 import { cambioUltimaJornada } from "@/lib/calculos/analisis-inversiones";
+import { velasConHoy } from "@/lib/calculos/en-vivo";
 import { retornosConFondos, velasConFondos } from "@/lib/calculos/fondos";
 import {
   gananciaDesdeCompra,
@@ -41,6 +42,7 @@ import { BOTON_OPTIMIZAR } from "./estilos";
 import { GuiaPortafolio } from "./GuiaPortafolio";
 import { Optimizador } from "./Optimizador";
 import { SelectorPortafolio } from "./SelectorPortafolio";
+import { EnVivoContexto, useEnVivo } from "./useEnVivo";
 import { useFondos } from "./useFondos";
 import { usePortafolios } from "./usePortafolios";
 import { useRetornos } from "./useRetornos";
@@ -251,8 +253,8 @@ function Fila({ accion, inversion, valor, ganancia, total }: Elegida & { total: 
 /** Portafolios de la persona, en su dispositivo: buscador, acciones, optimizador y CAPM. */
 export function MisInversiones({
   acciones,
-  dolar,
-  valorDolar,
+  dolar: dolarAlCargar,
+  valorDolar: valorDolarAlCargar,
 }: {
   acciones: readonly AccionInversion[];
   /** Variación del dólar en la última jornada. */
@@ -262,9 +264,28 @@ export function MisInversiones({
 }) {
   const portafolios = usePortafolios();
   const retornosAcciones = useRetornos();
-  const clavesFondo = (portafolios ? portafolioActivo(portafolios).inversiones : [])
-    .map((i) => i.clave)
-    .filter(esClaveFondo);
+  const clavesActivas = (portafolios ? portafolioActivo(portafolios).inversiones : []).map(
+    (i) => i.clave,
+  );
+  const clavesFondo = clavesActivas.filter(esClaveFondo);
+  // Los precios de ahora, cada segundo con la bolsa abierta (P11): mueven la lista, los gráficos
+  // día a día y el panel "Hoy". Se piden todas las acciones; se guardan solo las del portafolio.
+  const envivo = useEnVivo(clavesActivas);
+  const { cotizaciones } = envivo;
+  const dolar = cotizaciones?.dolar.variacion ?? dolarAlCargar;
+  const valorDolar = cotizaciones?.dolar.valor ?? valorDolarAlCargar;
+  const accionesAhora = useMemo(
+    () =>
+      cotizaciones
+        ? acciones.map((a) => {
+            const [precio, variacion] = cotizaciones.precios[a.clave] ?? [null, null];
+            return precio != null && precio > 0
+              ? { ...a, precio, variacion: variacion ?? a.variacion }
+              : a;
+          })
+        : acciones,
+    [acciones, cotizaciones],
+  );
   const fondosDelPortafolio = clavesFondo.join(",");
   // Los precios diarios pesan más: se piden recién cuando hay alguna acción que mostrar.
   const velasAcciones = useVelas(
@@ -280,8 +301,8 @@ export function MisInversiones({
     buscando || fondosDelPortafolio !== "" || (agregar?.startsWith("fondo:") ?? false),
   );
   const instrumentos = useMemo<Instrumento[]>(
-    () => [...acciones, ...fondos.lista],
-    [acciones, fondos.lista],
+    () => [...accionesAhora, ...fondos.lista],
+    [accionesAhora, fondos.lista],
   );
   useEffect(() => {
     if (!agregar || portafolios === null) return;
@@ -304,7 +325,7 @@ export function MisInversiones({
       datos: retornosConFondos(datos, fondos.datos, fondosDelPortafolio.split(",")),
     };
   }, [retornosAcciones, fondos.datos, fondosDelPortafolio]);
-  const velas = useMemo(() => {
+  const velasDiarias = useMemo(() => {
     const { datos } = velasAcciones;
     if (fondosDelPortafolio === "" || typeof datos === "string") return velasAcciones;
     if (fondos.datos === "cargando") return { ...velasAcciones, datos: "cargando" as const };
@@ -314,6 +335,14 @@ export function MisInversiones({
       datos: velasConFondos(datos, fondos.datos, fondosDelPortafolio.split(",")),
     };
   }, [velasAcciones, fondos.datos, fondosDelPortafolio]);
+  // La vela de hoy se arma con cada precio que llega: así se mueven los gráficos día a día.
+  const velas = useMemo(
+    () =>
+      typeof velasDiarias.datos === "string"
+        ? velasDiarias
+        : { ...velasDiarias, datos: velasConHoy(velasDiarias.datos, cotizaciones) },
+    [velasDiarias, cotizaciones],
+  );
   if (portafolios === null) {
     return (
       <div
@@ -324,19 +353,28 @@ export function MisInversiones({
     );
   }
   const activo = portafolioActivo(portafolios);
-  const elegidas = activo.inversiones.flatMap((inversion): Elegida[] => {
-    const accion = instrumentos.find((a) => a.clave === inversion.clave);
-    if (!accion) return [];
-    const hoy = { precio: accion.precio, enDolares: vaEnDolares(accion) };
-    return [
-      {
-        inversion,
-        accion,
-        valor: valorHoy(inversion, hoy, valorDolar),
-        ganancia: gananciaDesdeCompra(inversion, hoy, valorDolar),
-      },
-    ];
-  });
+  const armar = (lista: readonly Instrumento[], dolarAhora: number | null) =>
+    activo.inversiones.flatMap((inversion): Elegida[] => {
+      const accion = lista.find((a) => a.clave === inversion.clave);
+      if (!accion) return [];
+      const hoy = { precio: accion.precio, enDolares: vaEnDolares(accion) };
+      return [
+        {
+          inversion,
+          accion,
+          valor: valorHoy(inversion, hoy, dolarAhora),
+          ganancia: gananciaDesdeCompra(inversion, hoy, dolarAhora),
+        },
+      ];
+    });
+  // Con los precios de ahora: la lista, el resumen y los gráficos de cada acción se mueven.
+  const elegidas = armar(instrumentos, valorDolar);
+  // El optimizado y el panel "Hoy" parten de lo que valía al abrir la página: si no, el panel
+  // contaría dos veces lo que se movió desde entonces y el cálculo se rehace con cada precio.
+  const elegidasAlCargar = armar(
+    instrumentos.map((i) => acciones.find((a) => a.clave === i.clave) ?? i),
+    valorDolarAlCargar,
+  );
   const total = elegidas.reduce((s, e) => s + (e.valor ?? 0), 0);
 
   return (
@@ -363,49 +401,51 @@ export function MisInversiones({
         </div>
       </div>
       {elegidas.length > 0 && (
-        <Optimizador
-          key={activo.id}
-          nombre={activo.nombre}
-          elegidas={elegidas}
-          retornos={retornos}
-          velas={velas.datos}
-          graficos={<VelasAcciones elegidas={elegidas} acciones={acciones} velas={velas} />}
-        >
-          <div>
-            <h2 className="mb-2.5 text-md font-medium text-text">Cuánto tienes en cada una</h2>
-            <ul
-              aria-label={`Acciones de ${activo.nombre}`}
-              className="rounded-lg border border-border bg-surface px-4 py-1"
-            >
-              {elegidas.map((e) => (
-                <Fila key={e.inversion.clave} {...e} total={total} />
-              ))}
-              {fondosDelPortafolio !== "" && fondos.datos === "cargando" && (
-                <li aria-busy="true" className="py-3 text-sm text-text-muted">
-                  Cargando tus fondos mutuos…
-                </li>
-              )}
-              {fondosDelPortafolio !== "" && fondos.datos === "error" && (
-                <li className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm text-text-muted">
-                  Los fondos mutuos no cargaron.
-                  <button
-                    type="button"
-                    onClick={fondos.reintentar}
-                    className="inline-flex h-11 items-center rounded-md border border-border-strong px-4 font-medium hover:bg-surface-2"
-                  >
-                    Reintentar
-                  </button>
-                </li>
-              )}
-            </ul>
-            <p className="mt-2 text-xs text-text-subtle">
-              Todo es opcional: anota un monto o cuántas acciones tienes. Si pones el precio al que
-              compraste, calculamos cuánto llevas desde ese día.
-              {elegidas.some((e) => e.ganancia && vaEnDolares(e.accion)) &&
-                " Las que van en dólares se miden en dólares y se pasan a pesos con el dólar de hoy, porque no sabemos a qué dólar compraste."}
-            </p>
-          </div>
-        </Optimizador>
+        <EnVivoContexto value={envivo}>
+          <Optimizador
+            key={activo.id}
+            nombre={activo.nombre}
+            elegidas={elegidasAlCargar}
+            retornos={retornos}
+            velas={velas.datos}
+            graficos={<VelasAcciones elegidas={elegidas} acciones={acciones} velas={velas} />}
+          >
+            <div>
+              <h2 className="mb-2.5 text-md font-medium text-text">Cuánto tienes en cada una</h2>
+              <ul
+                aria-label={`Acciones de ${activo.nombre}`}
+                className="rounded-lg border border-border bg-surface px-4 py-1"
+              >
+                {elegidas.map((e) => (
+                  <Fila key={e.inversion.clave} {...e} total={total} />
+                ))}
+                {fondosDelPortafolio !== "" && fondos.datos === "cargando" && (
+                  <li aria-busy="true" className="py-3 text-sm text-text-muted">
+                    Cargando tus fondos mutuos…
+                  </li>
+                )}
+                {fondosDelPortafolio !== "" && fondos.datos === "error" && (
+                  <li className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm text-text-muted">
+                    Los fondos mutuos no cargaron.
+                    <button
+                      type="button"
+                      onClick={fondos.reintentar}
+                      className="inline-flex h-11 items-center rounded-md border border-border-strong px-4 font-medium hover:bg-surface-2"
+                    >
+                      Reintentar
+                    </button>
+                  </li>
+                )}
+              </ul>
+              <p className="mt-2 text-xs text-text-subtle">
+                Todo es opcional: anota un monto o cuántas acciones tienes. Si pones el precio al
+                que compraste, calculamos cuánto llevas desde ese día.
+                {elegidas.some((e) => e.ganancia && vaEnDolares(e.accion)) &&
+                  " Las que van en dólares se miden en dólares y se pasan a pesos con el dólar de hoy, porque no sabemos a qué dólar compraste."}
+              </p>
+            </div>
+          </Optimizador>
+        </EnVivoContexto>
       )}
     </div>
   );

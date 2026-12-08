@@ -6,6 +6,7 @@ import {
   seMueve,
   serieEnVivo,
   sumarFoto,
+  velasConHoy,
   type Cotizaciones,
   type Instantanea,
 } from "@/lib/calculos/en-vivo";
@@ -96,6 +97,76 @@ describe("panel en vivo", () => {
     expect(pausaSegundos(null, ahora)).toBe(1);
     expect(pausaSegundos(cotizaciones({}, undefined, "2026-12-07T14:50:00Z"), ahora)).toBe(1);
     expect(pausaSegundos(cotizaciones({}, undefined, "2026-12-07T13:00:00Z"), ahora)).toBe(30);
+  });
+});
+
+describe("vela de hoy con los precios de ahora", () => {
+  const serie = (
+    cierre: (number | null)[],
+    extremos: (number | null)[] = cierre.map(() => null),
+  ): SerieVelas => ({
+    moneda: "CLP",
+    apertura: cierre,
+    maximo: extremos,
+    minimo: extremos,
+    cierre,
+    volumen: cierre.map(() => null),
+    escalaVolumen: 1,
+    aproximadas: [],
+  });
+  const paquete: PaqueteVelas = {
+    hasta: "2026-12-07",
+    fechas: ["2026-12-04", "2026-12-07"],
+    dolar: [900, 910],
+    acciones: {
+      "chile:A": serie([100, 110]),
+      "chile:B": serie([50, 40]),
+      "fondo:1": serie([10, 11]),
+    },
+  };
+  // 15:00 UTC = mediodía en Chile del 8.
+  const hoy = (precios: Cotizaciones["precios"]) =>
+    cotizaciones(precios, { valor: 920, variacion: 0.01 }, "2026-12-08T15:00:00.000Z");
+
+  it("agrega el día de hoy solo con el cierre, y el dólar de ahora", () => {
+    const p = velasConHoy(paquete, hoy({ "chile:A": [121, 0.1], "chile:B": [40, 0] }));
+    expect(p.fechas).toEqual(["2026-12-04", "2026-12-07", "2026-12-08"]);
+    expect(p.hasta).toBe("2026-12-08");
+    expect(p.dolar).toEqual([900, 910, 920]);
+    expect(p.acciones["chile:A"]!.cierre).toEqual([100, 110, 121]);
+    expect(p.acciones["chile:A"]!.apertura).toEqual([100, 110, null]);
+    // El fondo no tiene precio en vivo: hoy queda sin dato y vale su último cierre.
+    expect(p.acciones["fondo:1"]!.cierre).toEqual([10, 11, null]);
+  });
+
+  it("no anota como de hoy un precio de la jornada anterior", () => {
+    // B a 45 con +12,5% viene de un cierre de 40: calza con el paquete. A a 130 con 0% viene de
+    // un cierre de 130, pero el último del paquete es 110: ese precio no es de hoy y no entra.
+    const p = velasConHoy(paquete, hoy({ "chile:A": [130, 0], "chile:B": [45, 0.125] }));
+    expect(p.acciones["chile:A"]!.cierre.at(-1)).toBeNull();
+    expect(p.acciones["chile:B"]!.cierre.at(-1)).toBe(45);
+  });
+
+  it("si el paquete ya trae hoy, pisa el cierre y estira el máximo o el mínimo", () => {
+    const conHoy: PaqueteVelas = {
+      ...paquete,
+      hasta: "2026-12-08",
+      fechas: [...paquete.fechas, "2026-12-08"],
+      dolar: [...paquete.dolar, null],
+      acciones: { "chile:A": serie([100, 110, 112], [null, null, 113]) },
+    };
+    const p = velasConHoy(conHoy, hoy({ "chile:A": [115.5, 0.05] }));
+    expect(p.fechas).toHaveLength(3);
+    expect(p.acciones["chile:A"]!.cierre.at(-1)).toBe(115.5);
+    expect(p.acciones["chile:A"]!.maximo.at(-1)).toBe(115.5);
+    expect(p.acciones["chile:A"]!.minimo.at(-1)).toBe(113);
+  });
+
+  it("sin precios nuevos o con precios de un día pasado devuelve el mismo paquete", () => {
+    expect(velasConHoy(paquete, null)).toBe(paquete);
+    expect(velasConHoy(paquete, hoy({}))).toBe(paquete);
+    const viejo = cotizaciones({ "chile:A": [110, 0.1] }, undefined, "2026-12-03T15:00:00.000Z");
+    expect(velasConHoy(paquete, viejo)).toBe(paquete);
   });
 });
 

@@ -202,6 +202,65 @@ test("hoy, en vivo: se amplía a pantalla completa y se cierra", async ({ page }
   expect(pedidos.filter((u) => /FALABELLA|AAPL/.test(u))).toEqual([]);
 });
 
+test("cada precio que llega mueve la lista y la vela de hoy de cada acción", async ({ page }) => {
+  // Para ver el movimiento sin esperar a la bolsa, la prueba sube Apple un poco en cada consulta.
+  // El precio calza con el cierre anterior del paquete diario, como uno de verdad.
+  const velas = (await (await page.request.get("/api/velas")).json()) as {
+    fechas: string[];
+    acciones: Record<string, { cierre: (number | null)[] }>;
+  };
+  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago" }).format(new Date());
+  const cierres = velas.acciones["internacional:AAPL"]!.cierre;
+  const anterior = velas.fechas
+    .map((f, k) => [f, cierres[k]] as const)
+    .filter(([f, c]) => f < hoy && c != null)
+    .at(-1)![1]!;
+  let n = 0;
+  await page.route("**/api/cotizaciones", async (ruta) => {
+    const respuesta = await ruta.fetch();
+    const cuerpo = (await respuesta.json()) as {
+      actualizadoEn: string;
+      precios: Record<string, [number, number]>;
+    };
+    n += 1;
+    const variacion = 0.01 * n;
+    cuerpo.actualizadoEn = new Date().toISOString();
+    cuerpo.precios["internacional:AAPL"] = [anterior * (1 + variacion), variacion];
+    await ruta.fulfill({ response: respuesta, json: cuerpo });
+  });
+  await page.addInitScript((p) => localStorage.setItem("andes:portafolios", JSON.stringify(p)), {
+    lista: [
+      {
+        id: 1,
+        nombre: "Mi portafolio",
+        inversiones: [
+          { clave: "chile:FALABELLA", monto: 500000 },
+          { clave: "internacional:AAPL", monto: null, unidad: "acciones", cantidad: 10 },
+        ],
+      },
+    ],
+    activo: 1,
+  });
+  await page.goto("/portafolio");
+  const tarjeta = page
+    .getByRole("region", { name: "Tus acciones, día a día" })
+    .getByRole("article", { name: "Apple" });
+  await expect(tarjeta).toBeVisible({ timeout: 90_000 });
+  const fila = page.getByRole("list", { name: "Acciones de Mi portafolio" }).getByRole("listitem");
+  const valeAntes = await fila.filter({ hasText: "Apple" }).textContent();
+  const tarjetaAntes = await tarjeta.textContent();
+  // Se pregunta cada segundo: cambia con la primera respuesta y vuelve a cambiar con las siguientes.
+  const cambia = async (tarjetaPrevia: string | null, valePrevio: string | null) =>
+    expect(async () => {
+      expect(await tarjeta.textContent()).not.toBe(tarjetaPrevia);
+      expect(await fila.filter({ hasText: "Apple" }).textContent()).not.toBe(valePrevio);
+    }).toPass({ timeout: 10_000 });
+  await cambia(tarjetaAntes, valeAntes);
+  const consultas = n;
+  await cambia(await tarjeta.textContent(), await fila.filter({ hasText: "Apple" }).textContent());
+  expect(n).toBeGreaterThan(consultas);
+});
+
 test("un gráfico diario por acción, con velas o barras y periodo", async ({ page }) => {
   await page.addInitScript(
     (p) => localStorage.setItem("andes:portafolios", JSON.stringify(p)),

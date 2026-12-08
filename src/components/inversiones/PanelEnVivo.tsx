@@ -1,7 +1,7 @@
 "use client";
 
 import { Maximize2, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { GraficoLineas, type SerieLinea } from "@/components/graficos/GraficoLineas";
 import { claseVariacion } from "@/components/mercado/Variacion";
 import { cierreAnterior, seMueve, serieEnVivo, type PuntoEnVivo } from "@/lib/calculos/en-vivo";
@@ -16,7 +16,7 @@ import {
 import { cn } from "@/lib/utils";
 import { fechaCorta } from "./GraficoVelas";
 import { Opciones } from "./Opciones";
-import { CADA_SEGUNDOS, useEnVivo, type EstadoEnVivo } from "./useEnVivo";
+import { CADA_SEGUNDOS, EnVivoContexto, type EstadoEnVivo } from "./useEnVivo";
 import type { EstadoVelas } from "./useVelas";
 
 type Vista = "hoy" | "1M" | "3M" | "6M" | "1A";
@@ -214,7 +214,8 @@ function useVista(props: Props, envivo: EstadoEnVivo, vista: Vista) {
  * y a pantalla completa con un toque.
  */
 export function PanelEnVivo(props: Props) {
-  const envivo = useEnVivo(props.claves);
+  // La consulta vive en "Mi portafolio": la misma mueve la lista y los gráficos día a día.
+  const envivo = useContext(EnVivoContexto);
   const ahora = useAhora();
   const [abierto, setAbierto] = useState(false);
   const [vista, setVista] = useState<Vista>("hoy");

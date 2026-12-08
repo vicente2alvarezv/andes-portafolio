@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useEffect, useState } from "react";
 import {
   instantanea,
   seMueve,
@@ -66,6 +66,9 @@ const INICIAL: EstadoEnVivo = {
   error: false,
 };
 
+/** Lo que trae `useEnVivo` en "Mi portafolio", para el panel "Hoy" (una sola consulta por página). */
+export const EnVivoContexto = createContext<EstadoEnVivo>(INICIAL);
+
 /**
  * Pregunta los precios cada segundo mientras la página está a la vista y la bolsa se mueve (cada
  * 30 s si no), y junta los que van llegando. Pide siempre todas las acciones (el servidor no sabe
@@ -78,6 +81,8 @@ export function useEnVivo(claves: readonly string[]): EstadoEnVivo {
   if (estado.lista !== lista) setEstado({ ...INICIAL, lista });
 
   useEffect(() => {
+    // Sin acciones no hay nada que mirar: no se pregunta.
+    if (lista === "") return;
     const suyas = lista.split(",");
     let vivo = true;
     let primera = true;
@@ -94,7 +99,11 @@ export function useEnVivo(claves: readonly string[]): EstadoEnVivo {
         const cotizaciones = (await r.json()) as Cotizaciones;
         if (!vivo) return;
         ultima = cotizaciones;
-        const foto = instantanea(cotizaciones, suyas);
+        // Una acción sin precio de ahora no deja sin foto al resto (el panel usa solo las suyas).
+        const conPrecio = suyas.filter(
+          (k) => k.startsWith("fondo:") || cotizaciones.precios[k]?.[0] != null,
+        );
+        const foto = instantanea(cotizaciones, conPrecio);
         const guardadas = primera ? leerGuardadas() : null;
         primera = false;
         const ahora = Date.now();

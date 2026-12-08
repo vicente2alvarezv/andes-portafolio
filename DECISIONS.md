@@ -145,6 +145,14 @@ optimizado se vean grandes al apretar.
   se guarda y se redibuja si llegó algo nuevo. Cada cifra se enciende en verde o rojo cuando llega
   un precio nuevo. Nunca se dibuja un punto que no llegó. Costo: cada pestaña abierta con la bolsa
   en movimiento son ~3.600 pedidos por hora a la CDN de Vercel (gratis hasta su límite mensual).
+- Los mismos precios de ahora mueven toda la página, no solo el panel (2026-12-08: la persona vio que
+  la lista y los gráficos día a día no cambiaban). La consulta vive en `MisInversiones` y llega al
+  panel por `EnVivoContexto`. La lista y el resumen usan el precio de ahora. `velasConHoy` (en
+  `en-vivo.ts`) arma la vela de hoy de cada acción con el precio de ahora: pisa el cierre y estira
+  el máximo o mínimo si el paquete ya trae hoy, o agrega el día solo con el cierre. Un precio entra
+  solo si su cierre anterior calza (±0,5%) con el último cierre del paquete antes de hoy; si no, es
+  de la jornada anterior y no se anota como de hoy. El optimizado y el panel parten de lo que valía
+  al abrir la página, para no contar dos veces lo que se movió ni recalcular con cada precio.
 - `/api/cotizaciones` manda todas las acciones, como `/api/velas` (regla 4 y P7). Las fotos del día
   se guardan solo con las acciones del portafolio, en `localStorage` (`cumbre:en-vivo`), para que el
   gráfico de hoy no parta de cero al volver.

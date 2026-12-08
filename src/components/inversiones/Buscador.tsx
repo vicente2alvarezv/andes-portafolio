@@ -1,5 +1,6 @@
 "use client";
 
+import { Search } from "lucide-react";
 import { useState } from "react";
 import { MERCADOS } from "@/config/mercados";
 import { buscarAcciones } from "@/lib/buscar-acciones";
@@ -7,13 +8,24 @@ import { BotonInversion } from "./BotonInversion";
 import { CampoBusqueda } from "./CampoBusqueda";
 import type { AccionInversion } from "./MisInversiones";
 
+/** Para quien no sabe qué escribir: un toque llena el buscador. */
+const SUGERENCIAS = ["NVDA", "AAPL", "SQM-B", "CHILE", "FALABELLA"];
+
 /** Lupa para encontrar acciones de los dos mercados y agregarlas a la lista. */
 export function Buscador({ acciones }: { acciones: readonly AccionInversion[] }) {
   const [texto, setTexto] = useState("");
   const resultados = buscarAcciones(acciones, texto);
+  const sugeridas = SUGERENCIAS.flatMap((t) => acciones.filter((a) => a.ticker === t));
 
   return (
-    <div role="search" className="flex flex-col gap-2">
+    <div
+      role="search"
+      className="flex flex-col gap-3 rounded-xl border border-primary/45 bg-primary/6 p-3 md:p-4"
+    >
+      <p className="flex items-center gap-2 text-md font-semibold text-text">
+        <Search aria-hidden="true" className="size-4.5 text-primary" strokeWidth={2.5} />
+        Busca y agrega lo que tienes
+      </p>
       <CampoBusqueda
         texto={texto}
         alCambiar={setTexto}
@@ -22,6 +34,21 @@ export function Buscador({ acciones }: { acciones: readonly AccionInversion[] })
       <p role="status" className="sr-only">
         {texto.trim() ? `${resultados.length} resultados` : ""}
       </p>
+      {texto.trim() === "" && sugeridas.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-sm text-text-muted">
+          <span>Prueba con</span>
+          {sugeridas.map((a) => (
+            <button
+              key={a.clave}
+              type="button"
+              onClick={() => setTexto(a.nombreCorto)}
+              className="inline-flex h-11 items-center rounded-full border border-border-strong bg-surface px-3.5 font-medium text-text hover:bg-surface-2"
+            >
+              {a.nombreCorto}
+            </button>
+          ))}
+        </div>
+      )}
       {texto.trim() !== "" &&
         (resultados.length > 0 ? (
           <ul

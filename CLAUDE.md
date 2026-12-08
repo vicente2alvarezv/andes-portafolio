@@ -29,8 +29,11 @@ La persona elige las empresas y el monto; Cumbre calcula qué parte poner en cad
 | Andes Screener publicado         | <https://andes-screener.vercel.app>                                                                                                       |
 | Código de Andes                  | `C:\Users\vicho\dev\andes-screener` (repo `vicente2alvarezv/andes-screener`). Lo trabaja el proyecto **Screener** de Claude Code, no este |
 
-Cada push a `main` publica en Vercel en un par de minutos. **Publicar es irreversible para quien ya lo vio:
-pide permiso a la persona antes de cada push a `main`** (cada aprobación vale para esa publicación).
+Cada push a `main` publica en Vercel en un par de minutos. **Publica sin pedir permiso** (la persona lo
+pidió el 2026-12-08, para Cumbre y Andes: "no me vas a preguntar nunca más si necesitas publicar
+algo"). Antes de cada push: `git fetch`, revisa que no choques con commits de otras sesiones y que
+pasen `pnpm.cmd check`, el build y las pruebas e2e. Después, prueba el sitio publicado y di en el
+punteo que quedó publicado. Nunca preguntes "¿lo publico?".
 
 ## Herramientas en este PC (no están en el PATH)
 
@@ -116,11 +119,13 @@ deja fuera y lo dice.
 
 - No es técnica y muchas veces revisa desde el celular. Escríbele en español de Chile, con tuteo, corto
   y sin jerga: qué cambió y dónde se ve. Lo técnico va en el código y los commits.
-- Le gusta que se avance con iniciativa ("cookea"), pero pregunta antes de lo irreversible: publicar,
-  borrar datos, pagar o crear cuentas.
+- Le gusta que se avance con iniciativa ("cookea"), pero pregunta antes de borrar datos, pagar o crear
+  cuentas.
 - **Aplica los cambios sin preguntar** (lo pidió el 2026-12-07, para Cumbre y Andes): si pide o comenta
   algo, hazlo. Esto reemplaza mostrar alternativas antes de decidir, salvo que de verdad no se pueda
-  decidir sin ella. Publicar sigue pidiendo su sí.
+  decidir sin ella.
+- **Publica sin preguntar** (lo pidió el 2026-12-08, para Cumbre y Andes): con las pruebas en verde,
+  haz push a `main`, revisa el sitio publicado y cuéntalo en el punteo. No preguntes "¿lo publico?".
 - **Al terminar, un punteo específico de todo lo que cambiaste**: qué y dónde se ve, y qué no quedó
   hecho o probado.
 - **Antes de trabajar, revisa lo que cambiaron otras sesiones**: `git fetch` y `git log` aquí y en

@@ -113,7 +113,7 @@ function Estado({ envivo, ahora }: { envivo: EstadoEnVivo; ahora: number }) {
       ) : (
         consultadoEn &&
         (cadaSegundos === CADA_SEGUNDOS ? (
-          <span>Revisa cada 1 segundo</span>
+          <span>Revisa cada {CADA_SEGUNDOS} segundos</span>
         ) : (
           <span>
             Consultado hace {hace(ahora - consultadoEn)}
@@ -415,9 +415,10 @@ export function PanelEnVivo(props: Props) {
 
             {vista === "hoy" && datos?.enDesarrollo && (
               <p className="text-sm text-text-muted">
-                El gráfico de hoy revisa los precios cada segundo y suma un punto con cada precio
-                nuevo que llega (Andes los renueva cada 2 o 3 minutos con la bolsa abierta). Deja
-                esta pantalla abierta y lo verás crecer.
+                El gráfico de hoy revisa los precios cada {CADA_SEGUNDOS} segundos y suma un punto
+                con cada precio nuevo que llega (Andes los renueva cada 5 segundos los de EE.UU. y
+                cada 15 los de Chile, con la bolsa abierta). Deja esta pantalla abierta y lo verás
+                crecer.
               </p>
             )}
 

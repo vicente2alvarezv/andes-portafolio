@@ -249,12 +249,12 @@ test("cada precio que llega mueve la lista y la vela de hoy de cada acción", as
   const fila = page.getByRole("list", { name: "Acciones de Mi portafolio" }).getByRole("listitem");
   const valeAntes = await fila.filter({ hasText: "Apple" }).textContent();
   const tarjetaAntes = await tarjeta.textContent();
-  // Se pregunta cada segundo: cambia con la primera respuesta y vuelve a cambiar con las siguientes.
+  // Se pregunta cada 5 s: cambia con la primera respuesta y vuelve a cambiar con las siguientes.
   const cambia = async (tarjetaPrevia: string | null, valePrevio: string | null) =>
     expect(async () => {
       expect(await tarjeta.textContent()).not.toBe(tarjetaPrevia);
       expect(await fila.filter({ hasText: "Apple" }).textContent()).not.toBe(valePrevio);
-    }).toPass({ timeout: 10_000 });
+    }).toPass({ timeout: 15_000 });
   await cambia(tarjetaAntes, valeAntes);
   const consultas = n;
   await cambia(await tarjeta.textContent(), await fila.filter({ hasText: "Apple" }).textContent());

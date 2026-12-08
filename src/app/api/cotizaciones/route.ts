@@ -5,7 +5,7 @@ import type { Cotizaciones } from "@/lib/calculos/en-vivo";
 /**
  * GET /api/cotizaciones
  * Precio y variación del día de todas las acciones, más el dólar: lo que consulta el panel en vivo
- * cada segundo con la bolsa en movimiento (P11). Van todas juntas, como `/api/velas`, para que el
+ * cada 5 segundos con la bolsa en movimiento (P11). Van todas juntas, como `/api/velas`, para que el
  * servidor no sepa qué acciones mira cada persona. La CDN la guarda 2 s: aunque haya mucha gente
  * mirando, el servidor responde a lo más una vez cada 2 s.
  */

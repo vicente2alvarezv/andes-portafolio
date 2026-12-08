@@ -137,16 +137,17 @@ optimizado se vean grandes al apretar.
 
 - No hay precios segundo a segundo gratis: Yahoo llega con unos 20 minutos de retraso en Chile y
   Andes renueva cada 2 o 3 minutos con la bolsa abierta (`refresco` en su `definiciones.ts`). Desde
-  el 2026-12-08 el panel pide `fresco=1` a Andes: con la bolsa abierta renueva cada 15 s EE.UU. (Yahoo
-  lo da casi al instante) y cada 30 s Chile; con la bolsa cerrada o si Yahoo falla, lo normal. Un precio por segundo
-  necesitaría un proveedor pagado (regla 3). Lo que sí se hace: se pregunta cada segundo con la
-  bolsa en movimiento y cada 30 s sin movimiento (`pausaSegundos` en `useEnVivo.ts`; la persona lo
-  pidió el 2026-12-08, antes era cada 30 s siempre). `/api/cotizaciones` se guarda 2 s en la CDN y
+  el 2026-12-08 el panel pide `fresco=1` a Andes: con la bolsa abierta renueva cada 5 s EE.UU. (Yahoo
+  lo da al momento) y cada 15 s Chile; con la bolsa cerrada o si Yahoo falla, lo normal. Un precio
+  por segundo necesitaría un proveedor pagado (regla 3). Lo que sí se hace: se pregunta cada 5 s con
+  la bolsa en movimiento y cada 30 s sin movimiento (`pausaSegundos` en `useEnVivo.ts`). Historia:
+  cada 30 s siempre; el 2026-12-08 la persona pidió cada segundo, y ese mismo día pidió cada 5 s,
+  porque Andes no renueva más seguido y cada consulta gasta pedidos de Vercel. `/api/cotizaciones` se guarda 2 s en la CDN y
   `obtenerAccionesAlMinuto` 5 s en el servidor: con mucha gente mirando, Cumbre le pregunta a Andes a
   lo más una vez cada 5 s, y un precio nuevo se ve a los pocos segundos de que Andes lo tiene. Solo
   se guarda y se redibuja si llegó algo nuevo. Cada cifra se enciende en verde o rojo cuando llega
   un precio nuevo. Nunca se dibuja un punto que no llegó. Costo: cada pestaña abierta con la bolsa
-  en movimiento son ~3.600 pedidos por hora a la CDN de Vercel (gratis hasta su límite mensual).
+  en movimiento son ~720 pedidos por hora a la CDN de Vercel (gratis hasta su límite mensual).
 - Los mismos precios de ahora mueven toda la página, no solo el panel (2026-12-08: la persona vio que
   la lista y los gráficos día a día no cambiaban). La consulta vive en `MisInversiones` y llega al
   panel por `EnVivoContexto`. La lista y el resumen usan el precio de ahora. `velasConHoy` (en

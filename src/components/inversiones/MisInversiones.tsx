@@ -268,7 +268,7 @@ export function MisInversiones({
     (i) => i.clave,
   );
   const clavesFondo = clavesActivas.filter(esClaveFondo);
-  // Los precios de ahora, cada segundo con la bolsa abierta (P11): mueven la lista, los gráficos
+  // Los precios de ahora, cada 5 segundos con la bolsa abierta (P11): mueven la lista, los gráficos
   // día a día y el panel "Hoy". Se piden todas las acciones; se guardan solo las del portafolio.
   const envivo = useEnVivo(clavesActivas);
   const { cotizaciones } = envivo;

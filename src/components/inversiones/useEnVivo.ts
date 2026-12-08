@@ -9,8 +9,11 @@ import {
   type Instantanea,
 } from "@/lib/calculos/en-vivo";
 
-/** Cada cuánto se pregunta con la bolsa en movimiento: un precio nuevo se ve en un segundo (P11). */
-export const CADA_SEGUNDOS = 1;
+/**
+ * Cada cuánto se pregunta con la bolsa en movimiento (P11). Andes renueva cada 5 s EE.UU. y cada
+ * 15 s Chile: preguntar más seguido traería el mismo precio y gastaría pedidos de Vercel.
+ */
+export const CADA_SEGUNDOS = 5;
 /** Con la bolsa sin movimiento no llega nada nuevo: se pregunta menos, para no gastar de más. */
 export const CADA_SEGUNDOS_QUIETA = 30;
 
@@ -70,7 +73,7 @@ const INICIAL: EstadoEnVivo = {
 export const EnVivoContexto = createContext<EstadoEnVivo>(INICIAL);
 
 /**
- * Pregunta los precios cada segundo mientras la página está a la vista y la bolsa se mueve (cada
+ * Pregunta los precios cada 5 segundos mientras la página está a la vista y la bolsa se mueve (cada
  * 30 s si no), y junta los que van llegando. Pide siempre todas las acciones (el servidor no sabe
  * cuáles mira la persona) y guarda solo las de `claves`.
  */

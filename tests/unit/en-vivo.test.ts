@@ -92,10 +92,10 @@ describe("panel en vivo", () => {
     expect(seMueve(null, ahora)).toBe(false);
   });
 
-  it("pregunta cada segundo con la bolsa en movimiento y cada 30 s sin movimiento", () => {
+  it("pregunta cada 5 s con la bolsa en movimiento y cada 30 s sin movimiento", () => {
     const ahora = Date.parse("2026-12-07T15:00:00Z");
-    expect(pausaSegundos(null, ahora)).toBe(1);
-    expect(pausaSegundos(cotizaciones({}, undefined, "2026-12-07T14:50:00Z"), ahora)).toBe(1);
+    expect(pausaSegundos(null, ahora)).toBe(5);
+    expect(pausaSegundos(cotizaciones({}, undefined, "2026-12-07T14:50:00Z"), ahora)).toBe(5);
     expect(pausaSegundos(cotizaciones({}, undefined, "2026-12-07T13:00:00Z"), ahora)).toBe(30);
   });
 });

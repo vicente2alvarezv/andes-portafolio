@@ -26,6 +26,8 @@ const esquemaFila = z.object({
   capitalizacion: numeroONulo,
   /** Andes marca los ETFs; sin el campo es una acción. */
   tipo: z.enum(["accion", "etf"]).optional(),
+  /** Qué sigue un ETF, en una frase neutra (en los apalancados dice que se aleja del múltiplo). */
+  descripcion: z.string().nullable().optional(),
 });
 
 const esquemaCotizaciones = z.object({
@@ -62,10 +64,10 @@ export interface Acciones {
   fuente: { nombre: string; retrasoMinutos: number };
 }
 
-async function pedir<T>(ruta: string, esquema: z.ZodType<T>): Promise<T> {
+async function pedir<T>(ruta: string, esquema: z.ZodType<T>, espera = 25_000): Promise<T> {
   const respuesta = await fetch(`${ANDES_URL}${ruta}`, {
     headers: { accept: "application/json" },
-    signal: AbortSignal.timeout(25_000),
+    signal: AbortSignal.timeout(espera),
   });
   if (!respuesta.ok) throw new Error(`Andes respondió ${respuesta.status} en ${ruta}`);
   return esquema.parse(await respuesta.json());
@@ -146,7 +148,8 @@ export type PaqueteFondos = z.infer<typeof esquemaFondos>;
 export async function obtenerFondos(): Promise<PaqueteFondos> {
   "use cache: remote";
   cacheLife({ stale: 3600, revalidate: 6 * 3600, expire: 3 * 24 * 3600 });
-  return pedir("/api/fondos/series", esquemaFondos);
+  // Con su caché fría, Andes arma los ~420 fondos desde la AAFM y a veces pasa de 25 s.
+  return pedir("/api/fondos/series", esquemaFondos, 60_000);
 }
 
 /** Retornos semanales de casi tres años: cambian una vez por semana. */

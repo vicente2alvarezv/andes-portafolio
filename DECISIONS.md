@@ -247,3 +247,23 @@ menos que partes iguales y bajaba casi nada el riesgo: "así no vamos a lograr q
 - Video: en el computador el texto va a la izquierda (44%) y la montaña a la derecha, más grande; en el
   celular, la montaña se achica lo justo para no tocar nunca el texto. Sin el montón la montaña queda
   centrada en su espacio y se corre suave cuando aparece el montón, para que los dos queden centrados.
+
+## P16. ETFs de EE.UU. en el portafolio (2026-12-10)
+
+La persona buscó los ETFs en que invirtió (el de Nvidia 2x Long) y no estaban: "mucha gente invierte
+en ETFs".
+
+- Andes agregó 67 ETFs de EE.UU. al mercado `internacional` (su commit ec9573d): índices, sectores,
+  dividendos, bonos, materias primas, cripto, países (ECH es Chile), apalancados e inversos. Vienen
+  en las mismas rutas y con las mismas claves que las acciones (`internacional:NVDL`), así que entran
+  solos al optimizador, a las velas, al CAPM y al panel en vivo.
+- Cada fila trae `tipo: "accion" | "etf"`, `sector` ("ETF apalancado", "ETF índice"…) y
+  `descripcion` (una frase neutra de qué sigue). Cumbre los lee como opcionales.
+- Buscador: encuentra por nombre, símbolo o tipo (`etiquetas` en `buscarAcciones`: "etf",
+  "apalancado", "bonos"), y suma el atajo "ETFs". Cada resultado y fila dice "NVDL · ETF apalancado", y la fila muestra la `descripcion`. En los apalancados esa frase dice que en
+  varios días el resultado puede alejarse del múltiplo: es una explicación, no un consejo (CMF).
+- Ojo con los repartos: los apalancados reparten mucho en diciembre y Yahoo ajusta la historia
+  tarde. Una vela o una semana puede mostrar ese salto hasta que Yahoo la ajuste; la vela de hoy no
+  se arma si el cierre anterior no calza (`velasConHoy`).
+- METU y MSTU tienen menos de un año en `/api/retornos`: el cálculo los deja fuera y lo dice.
+- `/api/fondos/series` espera hasta 60 s: con la caché fría, Andes a veces pasa de 25 s.

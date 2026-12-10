@@ -113,7 +113,7 @@ export function Buscador({
           <p className="px-1 py-2 text-sm text-text-muted">
             {fondos === "cargando"
               ? "Buscando también entre los fondos mutuos…"
-              : `No está en la lista. Por ahora hay ${acciones} acciones (las del MSCI IPSA y las mayores de Estados Unidos)${etfs > 0 ? `, ${etfs} ETFs de EE.UU.` : ""}${fondos === "listos" ? " y los fondos mutuos chilenos" : ""}.`}
+              : `No está en la lista. Por ahora hay ${acciones} acciones (las del MSCI IPSA y las mayores de Estados Unidos)${etfs > 0 ? `, ${etfs} ETFs de Estados Unidos` : ""}${fondos === "listos" ? " y los fondos mutuos chilenos" : ""}.`}
           </p>
         ))}
       {texto.trim() !== "" && fondos === "error" && (

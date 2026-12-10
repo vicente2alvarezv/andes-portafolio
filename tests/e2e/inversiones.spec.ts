@@ -442,6 +442,27 @@ test("un fondo mutuo se busca, se agrega y entra al cálculo como una acción m�
   expect(ancho).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
 
+test("un ETF se busca por su nombre o por ser ETF, y se agrega con lo que sigue", async ({
+  page,
+}) => {
+  await page.goto("/portafolio");
+  const buscador = page.getByLabel("Buscar una acción, un ETF o un fondo mutuo para agregarlo");
+  await buscador.fill("nvidia 2x");
+  const resultados = page.getByRole("list", { name: "Resultados" });
+  await expect(resultados).toContainText("NVDL · ETF apalancado");
+  await page.getByRole("button", { name: "NVDL: agregar a tu portafolio" }).click();
+  await buscador.fill("");
+  // Con el atajo "ETFs" aparecen los ETFs, empezando por los de índices.
+  await page.getByRole("search").getByRole("button", { name: "ETFs", exact: true }).click();
+  await expect(resultados).toContainText("ETF índice");
+
+  const lista = page.getByRole("list", { name: "Acciones de Mi portafolio" });
+  await expect(lista).toContainText(/Nvidia 2x Long/);
+  await expect(lista).toContainText(/alejarse del doble/);
+  await page.goto("/portafolio?agregar=internacional:SPY");
+  await expect(lista).toContainText("S&P 500");
+});
+
 test("una acción enviada desde Andes Screener queda agregada una sola vez", async ({ page }) => {
   await page.goto("/portafolio?agregar=chile:FALABELLA");
   await expect(page).toHaveURL(/\/portafolio$/);

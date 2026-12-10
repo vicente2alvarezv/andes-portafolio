@@ -24,12 +24,13 @@ export const esApalancado = (i: Instrumento) =>
   esEtf(i) &&
   /apalancad|inverso|\b[23]x\b/i.test(`${i.sector} ${i.nombre} ${i.nombreCorto}`);
 
-/** Segunda línea: `SQM-B · Chile`, `NVDL · ETF apalancado 2x` o `Fondo mutuo · BTG Pactual`. */
+/** Segunda línea: `SQM-B · Chile`, `NVDL · ETF apalancado` o `Fondo mutuo · BTG Pactual`. */
 export const detalleDe = (i: Instrumento) =>
   esFondo(i)
     ? ["Fondo mutuo", i.administradora].filter(Boolean).join(" · ")
     : esEtf(i)
-      ? `${i.ticker} · ${/^etf\b/i.test(i.sector) ? i.sector : "ETF"} · ${MERCADOS[i.mercado].nombre}`
+      ? // Todos los ETFs son de EE.UU.: sin el país, la línea cabe en un celular.
+        `${i.ticker} · ${/^etf\b/i.test(i.sector) ? i.sector : "ETF"}`
       : `${i.ticker} · ${MERCADOS[i.mercado].nombre}`;
 
 /** Lo que encuentra cada uno en el buscador además de su nombre: "etf" y su tipo. */

@@ -151,6 +151,33 @@ describe("buscador con varias palabras", () => {
     expect(buscarAcciones(lista, "chile acciones").map((f) => f.ticker)).toEqual(["8289"]);
     expect(buscarAcciones(lista, "ipsa banco")).toEqual([]);
   });
+
+  it("encuentra ETFs por su tipo y por lo que siguen", () => {
+    const lista = [
+      { ticker: "NVDA", nombre: "NVIDIA Corporation", nombreCorto: "Nvidia" },
+      {
+        ticker: "NVDL",
+        nombre: "GraniteShares 2x Long NVDA Daily ETF",
+        nombreCorto: "Nvidia 2x Long",
+        etiquetas: "etf ETF apalancado 2x",
+      },
+      {
+        ticker: "SPY",
+        nombre: "SPDR S&P 500 ETF Trust",
+        nombreCorto: "S&P 500 (SPY)",
+        etiquetas: "etf ETF índice",
+      },
+    ];
+    expect(buscarAcciones(lista, "nvidia 2x").map((f) => f.ticker)).toEqual(["NVDL"]);
+    expect(buscarAcciones(lista, "nvdl").map((f) => f.ticker)).toEqual(["NVDL"]);
+    expect(buscarAcciones(lista, "apalancado").map((f) => f.ticker)).toEqual(["NVDL"]);
+    expect(
+      buscarAcciones(lista, "etf")
+        .map((f) => f.ticker)
+        .sort(),
+    ).toEqual(["NVDL", "SPY"]);
+    expect(buscarAcciones(lista, "indice").map((f) => f.ticker)).toEqual(["SPY"]);
+  });
 });
 
 describe("buscador", () => {

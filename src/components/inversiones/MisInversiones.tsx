@@ -22,6 +22,7 @@ import {
   detalleDe,
   enDolares as vaEnDolares,
   enlaceDe,
+  esApalancado,
   esFondo,
   monedaDe,
   type Instrumento,
@@ -246,6 +247,12 @@ function Fila({ accion, inversion, valor, ganancia, total }: Elegida & { total: 
           </p>
         )}
       </div>
+      {esApalancado(accion) && (
+        <p className="col-span-3 mt-1.5 text-xs text-text-subtle">
+          ETF apalancado: busca multiplicar el movimiento de cada día. En varios días seguidos, lo
+          que gana o pierde puede alejarse de ese múltiplo.
+        </p>
+      )}
     </li>
   );
 }

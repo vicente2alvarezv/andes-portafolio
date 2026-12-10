@@ -14,11 +14,27 @@ export const monedaDe = (i: Instrumento): "CLP" | "USD" =>
 
 export const enDolares = (i: Instrumento) => monedaDe(i) === "USD";
 
-/** Segunda línea: `SQM-B · Chile` o `Fondo mutuo · BTG Pactual`. */
+/** Un fondo que transa en bolsa como una acción (Andes lo marca con `tipo: "etf"`). */
+export const esEtf = (i: Instrumento): boolean =>
+  !esFondo(i) && (i.tipo === "etf" || /^etf\b/i.test(i.sector));
+
+/** Busca multiplicar (o invertir) el movimiento de cada día de otra cosa. */
+export const esApalancado = (i: Instrumento) =>
+  !esFondo(i) &&
+  esEtf(i) &&
+  /apalancad|inverso|\b[23]x\b/i.test(`${i.sector} ${i.nombre} ${i.nombreCorto}`);
+
+/** Segunda línea: `SQM-B · Chile`, `NVDL · ETF apalancado 2x` o `Fondo mutuo · BTG Pactual`. */
 export const detalleDe = (i: Instrumento) =>
   esFondo(i)
     ? ["Fondo mutuo", i.administradora].filter(Boolean).join(" · ")
-    : `${i.ticker} · ${MERCADOS[i.mercado].nombre}`;
+    : esEtf(i)
+      ? `${i.ticker} · ${/^etf\b/i.test(i.sector) ? i.sector : "ETF"} · ${MERCADOS[i.mercado].nombre}`
+      : `${i.ticker} · ${MERCADOS[i.mercado].nombre}`;
+
+/** Lo que encuentra cada uno en el buscador además de su nombre: "etf" y su tipo. */
+export const etiquetasDe = (i: Instrumento) =>
+  esFondo(i) ? "fondo mutuo" : esEtf(i) ? `etf ${i.sector}` : "";
 
 /** Dónde ver más: la ficha del fondo en Andes Screener o la acción en Yahoo Finance. */
 export const enlaceDe = (i: Instrumento) =>

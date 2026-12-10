@@ -3,7 +3,7 @@
 import { Search } from "lucide-react";
 import { useState } from "react";
 import { buscarAcciones } from "@/lib/buscar-acciones";
-import { detalleDe, esFondo, type Instrumento } from "@/lib/instrumentos";
+import { detalleDe, esEtf, esFondo, etiquetasDe, type Instrumento } from "@/lib/instrumentos";
 import { BotonInversion } from "./BotonInversion";
 import { CampoBusqueda } from "./CampoBusqueda";
 
@@ -23,9 +23,14 @@ export function Buscador({
 }) {
   const [texto, setTexto] = useState("");
   const resultados = buscarAcciones(
-    instrumentos.map((i) => ({ ...i, ticker: esFondo(i) ? i.run : i.ticker })),
+    instrumentos.map((i) => ({
+      ...i,
+      ticker: esFondo(i) ? i.run : i.ticker,
+      etiquetas: etiquetasDe(i),
+    })),
     texto,
   );
+  const etfs = instrumentos.filter(esEtf).length;
   const sugeridas = SUGERENCIAS.flatMap((t) =>
     instrumentos.filter((a) => !esFondo(a) && a.ticker === t),
   );
@@ -33,7 +38,9 @@ export function Buscador({
     setTexto(nuevo);
     if (nuevo.trim()) alBuscar();
   };
-  const acciones = instrumentos.filter((i) => !esFondo(i)).length;
+  const acciones = instrumentos.filter((i) => !esFondo(i) && !esEtf(i)).length;
+  const chip =
+    "inline-flex h-11 items-center rounded-full border border-border-strong bg-surface px-3.5 font-medium text-text hover:bg-surface-2";
 
   return (
     <div
@@ -47,8 +54,10 @@ export function Buscador({
       <CampoBusqueda
         texto={texto}
         alCambiar={cambiar}
-        etiqueta="Buscar una acción o un fondo mutuo para agregarlo"
-        ejemplo="Busca: Nvidia, Copec, un fondo…"
+        etiqueta="Buscar una acción, un ETF o un fondo mutuo para agregarlo"
+        ejemplo={
+          etfs > 0 ? "Busca: Nvidia, Copec, un ETF, un fondo…" : "Busca: Nvidia, Copec, un fondo…"
+        }
       />
       <p role="status" className="sr-only">
         {texto.trim() ? `${resultados.length} resultados` : ""}
@@ -61,16 +70,17 @@ export function Buscador({
               key={a.clave}
               type="button"
               onClick={() => cambiar(a.nombreCorto)}
-              className="inline-flex h-11 items-center rounded-full border border-border-strong bg-surface px-3.5 font-medium text-text hover:bg-surface-2"
+              className={chip}
             >
               {a.nombreCorto}
             </button>
           ))}
-          <button
-            type="button"
-            onClick={() => cambiar("acciones")}
-            className="inline-flex h-11 items-center rounded-full border border-border-strong bg-surface px-3.5 font-medium text-text hover:bg-surface-2"
-          >
+          {etfs > 0 && (
+            <button type="button" onClick={() => cambiar("etf")} className={chip}>
+              ETFs
+            </button>
+          )}
+          <button type="button" onClick={() => cambiar("acciones")} className={chip}>
             Fondos mutuos
           </button>
         </div>
@@ -103,7 +113,7 @@ export function Buscador({
           <p className="px-1 py-2 text-sm text-text-muted">
             {fondos === "cargando"
               ? "Buscando también entre los fondos mutuos…"
-              : `No está en la lista. Por ahora hay ${acciones} acciones (las del MSCI IPSA y las mayores de Estados Unidos)${fondos === "listos" ? " y los fondos mutuos chilenos" : ""}.`}
+              : `No está en la lista. Por ahora hay ${acciones} acciones (las del MSCI IPSA y las mayores de Estados Unidos)${etfs > 0 ? `, ${etfs} ETFs de EE.UU.` : ""}${fondos === "listos" ? " y los fondos mutuos chilenos" : ""}.`}
           </p>
         ))}
       {texto.trim() !== "" && fondos === "error" && (

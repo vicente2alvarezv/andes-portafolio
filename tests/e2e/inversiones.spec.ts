@@ -4,7 +4,7 @@ test("crear un portafolio, optimizarlo y que siga ahí al volver", async ({ page
   await page.goto("/portafolio");
   await expect(page.getByRole("heading", { name: /Te ayudamos a repartir/ })).toBeVisible();
 
-  const buscador = page.getByLabel("Buscar una acción o un fondo mutuo para agregarlo");
+  const buscador = page.getByLabel("Buscar una acción, un ETF o un fondo mutuo para agregarlo");
   for (const [texto, ticker] of [
     ["falabella", "FALABELLA"],
     ["nvidia", "NVDA"],
@@ -397,7 +397,7 @@ test("un fondo mutuo se busca, se agrega y entra al cálculo como una acción m�
   page.on("request", (r) => pedidos.push(`${r.url()} ${r.postData() ?? ""}`));
   await page.goto("/portafolio");
 
-  const buscador = page.getByLabel("Buscar una acción o un fondo mutuo para agregarlo");
+  const buscador = page.getByLabel("Buscar una acción, un ETF o un fondo mutuo para agregarlo");
   await buscador.fill("it now ipsa");
   await page
     .getByRole("button", { name: "ETF It Now MSCI IPSA: agregar a tu portafolio" })

@@ -24,6 +24,8 @@ const esquemaFila = z.object({
   aproximada: z.boolean(),
   motivo: z.string().nullable(),
   capitalizacion: numeroONulo,
+  /** Andes marca los ETFs; sin el campo es una acción. */
+  tipo: z.enum(["accion", "etf"]).optional(),
 });
 
 const esquemaCotizaciones = z.object({

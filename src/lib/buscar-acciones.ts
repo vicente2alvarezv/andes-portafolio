@@ -5,6 +5,8 @@ interface Buscable {
   ticker: string;
   nombre: string;
   nombreCorto: string;
+  /** Palabras que también encuentran la acción, como el tipo: "ETF apalancado 2x". */
+  etiquetas?: string;
 }
 
 /** Acciones que calzan con lo escrito, por símbolo o nombre y sin importar tildes. Pura. */
@@ -22,7 +24,7 @@ export function buscarAcciones<T extends Buscable>(
     if (nombres.startsWith(buscado)) return 1;
     if (ticker.startsWith(buscado)) return 2;
     // Al inicio de una palabra: "chile" encuentra "Banco de Chile" y "google", "Alphabet (Google)".
-    const palabras = nombres.split(/[^\p{L}\p{N}&]+/u);
+    const palabras = `${nombres} ${limpiar(a.etiquetas ?? "")}`.split(/[^\p{L}\p{N}&]+/u);
     if (palabras.some((p) => p.startsWith(buscado))) return 3;
     if (nombres.includes(buscado)) return 4;
     // Varias palabras en cualquier orden: "acciones chile" encuentra "Chile Acciones".
